@@ -1,0 +1,7 @@
+/* Load Tailwind and set the base colors for FixFlow. */
+@import "tailwindcss";
+
+body {
+  background: #0d0d0d;
+  color: #fff;
+}
