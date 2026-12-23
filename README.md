@@ -25,3 +25,17 @@ The normal application uses `fixflow`. The seed writes only to `mongodb://127.0.
 3. Inspect `fixflow_demo` in Compass. The accepted plumbing visit links `customer1@fixflow.example` and `plumbing@fixflow.example`. All names, areas, fees and booking details are demonstration fixtures. There are no seeded reviews.
 4. Run `npm run dev:demo` from the root. Look for `Demo mode: fixflow_demo`. Use [demo login](http://127.0.0.1:5174/login) with a seeded email and its role password from your private server/.env. The admin email is admin@fixflow.example. Keep credentials out of commits and screenshots.
 5. The demo uses ports 5174 and 5019 with a separate Vite cache, cookie and JWT audience. Stop it with Ctrl+C. The normal app uses [normal login](http://127.0.0.1:5173/login) and port 5000. Both commands can run together. Neither changes the saved database URI.
+
+## Homepage photography
+
+The hero uses a local [Faisalabad workshop](client/src/assets/images/aa-dil-faisalabad-2598290.jpg) photograph by [Aa Dil on Pexels](https://www.pexels.com/photo/two-men-standing-inside-workshop-2598290/), under the [Pexels License](https://www.pexels.com/license/). The JPEG is 2600 x 1734. CSS frames the technicians without color filters. The people pictured are illustrative and have no stated affiliation with FixFlow.
+
+### Previous hero
+
+Owner-supplied original file `ryno-marais-dQyi9-yObiM-unsplash.jpg` (4928 x 3264). The filename credits Ryno Marais, [Unsplash photo dQyi9-yObiM](https://unsplash.com/photos/dQyi9-yObiM). [Unsplash license](https://unsplash.com/license). Attribution comes from the supplied filename. The source page and licensing were not independently verified for this revision.
+
+The previous hero used a local [984px WebP](client/src/assets/images/ryno-marais-dQyi9-yObiM-984.webp) or [1968px WebP](client/src/assets/images/ryno-marais-dQyi9-yObiM-1968.webp). Both were resized and encoded directly from the same photo without filters or generated content. CSS controls framing.
+
+### Popular Services preview photos
+
+The project owner supplied images.zip. The six files from its images folder are stored unchanged as service-*.jpg under client/src/assets/images. The original names are electrician.jpg, plumber.jfif, ac-repair.jfif, carpenter.jfif, painter.jfif and cleaning.jfif. The painter image carries a Vecteezy watermark. Source attribution, licensing and non-AI provenance remain unverified. Confirm rights before publication.

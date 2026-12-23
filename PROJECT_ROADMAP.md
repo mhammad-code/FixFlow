@@ -424,8 +424,8 @@ The dates are targets. If feedback is pending, keep the section open and revise 
 - [x] **FF-101** Initialize PROGRESS.md and VIVA_GUIDE.md, audit existing work, choose reusable files and configure the simple MVC layout in section 4, workspaces, server, database and environment. Pass when both apps start and /api/health confirms database readiness.
 - [x] **FF-102** Implement schemas, indexes and a repeatable development seed. Pass when running it twice creates no duplicate demo accounts or categories and leaves unrelated data alone.
 - [x] **FF-103** Implement registration, session restoration, login, logout and route guards. Pass when all three roles reach their own dashboards and public admin registration fails.
-- [ ] **FF-104** Implement H1–H7 in order with a separate review after each section. Start with H1 only. Keep this task open until all seven approvals and link checks are recorded.
-- [ ] **FF-105** Connect one approved profile to the slot picker and booking endpoint. Pass when a customer can submit a pending visit and see it after refreshing.
+- [x] **FF-104** Implement H1–H7 in order with a separate review after each section. Start with H1 only. Keep this task open until all seven approvals and link checks are recorded.
+- [x] **FF-105** Connect one approved profile to the slot picker and booking endpoint. Pass when a customer can submit a pending visit and see it after refreshing.
 
 **Exit check** Demonstrate one persisted booking from the homepage.
 

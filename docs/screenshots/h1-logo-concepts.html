@@ -1,0 +1,86 @@
+<!-- Compare three original FixFlow marks without loading or changing the app. -->
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FixFlow | Logo studies</title>
+<style>
+@font-face{font-family:Space;src:url('../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2');font-weight:300 700}
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d0d;color:white;font:500 16px Space, sans-serif}
+main{display:grid;grid-template-columns:repeat(3,1fr);max-width:1440px;margin:auto;padding:44px 2vw}
+section{text-align:center;min-width:0}
+section+section{border-left:1px solid #ffffff20}
+h2{font-size:16px;font-weight:500;margin:0}
+b{color:#ff6b00;margin-right:10px}
+.feature,.sample,.icons{display:flex;align-items:center;justify-content:center}
+.feature{height:194px}
+.sample{height:82px;margin:0 9%;border-block:1px solid #ffffff20}
+.icons{margin-top:38px;gap:28px}
+.feature svg{width:80%;max-width:322px}
+.sample svg{width:146px}
+section:last-child .sample svg{width:113px}
+section:last-child .feature svg{width:63%;max-width:251px}
+svg{display:block;fill:white}
+.orange{fill:#ff6b00}
+text{font:700 52px Space,sans-serif;letter-spacing:-2.4px}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:56px}section+section{border:0}}
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+<defs>
+  <!-- The open jaw and handle are cut out of the lower wall. -->
+  <mask id="tool-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+    <path fill="white" d="M0 0H64V64H0Z"/>
+    <path fill="black" d="M7 63L25 43A13 13 0 0 1 41 26L33 34L35 40L41 42L49 34A13 13 0 0 1 32 50L20 63Z"/>
+  </mask>
+  <symbol id="house" viewBox="0 0 64 64">
+    <path d="M1 24L29 3Q32 1 35 3L63 24V34L32 11L1 34Z"/>
+    <path class="orange" mask="url(#tool-cut)" d="M6 34L32 15L58 34V56Q58 61 53 61H11Q6 61 6 56Z"/>
+  </symbol>
+  <!-- The two F stems lean forward under a shared pitched roof. -->
+  <symbol id="double" viewBox="0 0 64 64">
+    <path d="M7 20L34 3L32 15L16 26L15 34H28L26 43H13L10 58H0Z"/>
+    <path class="orange" d="M38 3L63 20L61 30L46 20L43 34H59L57 43H41L38 58H27Z"/>
+  </symbol>
+  <!-- A hammer head and the shorter crossbar together form the first F. -->
+  <symbol id="hammer" viewBox="0 0 42 40">
+    <path d="M2 1H10L12 2H24C31 2 37 5 39 13L30 10H19V18H34L32 25H19V40H10V10H2Z"/>
+    <path class="orange" d="M0 0H7V11H0Z"/>
+  </symbol>
+  <symbol id="name" viewBox="0 0 186 64">
+    <text x="1" y="50">Fix<tspan class="orange" dx="1">Flow</tspan></text>
+  </symbol>
+  <symbol id="wordmark" viewBox="0 0 212 64">
+    <use href="#hammer" x="0" y="12" width="41" height="39"/>
+    <path d="M42 23H50V51H42ZM42 12H50V19H42ZM53 23H62L68 32L74 23H83L73 37L83 51H74L68 42L62 51H53L63 37Z"/>
+    <g class="orange">
+      <path d="M87 12H116V20H96V28H113V35H96V51H87ZM120 12H128V51H120Z"/>
+      <path fill-rule="evenodd" d="M148 22A15 15 0 1 1 148 52A15 15 0 1 1 148 22M148 29A7 8 0 1 0 148 45A7 8 0 1 0 148 29"/>
+      <path d="M164 23H172L177 43L182 23H193L198 43L203 23H211L203 51H193L187.5 31L182 51H172Z"/>
+    </g>
+  </symbol>
+  <symbol id="option1" viewBox="0 0 260 64"><use href="#house" width="60" height="60" y="2"/><use href="#name" x="73" width="186" height="64"/></symbol>
+  <symbol id="option2" viewBox="0 0 260 64"><use href="#double" width="60" height="60" y="3"/><use href="#name" x="73" width="186" height="64"/></symbol>
+</defs>
+</svg>
+<main>
+<section>
+  <h2><b>01</b>House & wrench</h2>
+  <div class="feature"><svg viewBox="0 0 260 64" role="img" aria-label="FixFlow"><use href="#option1"/></svg></div>
+  <div class="sample"><svg viewBox="0 0 260 64" role="img" aria-label="FixFlow"><use href="#option1"/></svg></div>
+  <div class="icons"><svg width="40" height="40"><use href="#house"/></svg><svg width="24" height="24"><use href="#house"/></svg><svg width="16" height="16"><use href="#house"/></svg></div>
+</section>
+<section>
+  <h2><b>02</b>Roofline monogram</h2>
+  <div class="feature"><svg viewBox="0 0 260 64" role="img" aria-label="FixFlow"><use href="#option2"/></svg></div>
+  <div class="sample"><svg viewBox="0 0 260 64" role="img" aria-label="FixFlow"><use href="#option2"/></svg></div>
+  <div class="icons"><svg width="40" height="40"><use href="#double"/></svg><svg width="24" height="24"><use href="#double"/></svg><svg width="16" height="16"><use href="#double"/></svg></div>
+</section>
+<section>
+  <h2><b>03</b>Hammer wordmark</h2>
+  <div class="feature"><svg viewBox="0 0 212 64" role="img" aria-label="FixFlow"><use href="#wordmark"/></svg></div>
+  <div class="sample"><svg viewBox="0 0 212 64" role="img" aria-label="FixFlow"><use href="#wordmark"/></svg></div>
+  <div class="icons"><svg width="40" height="40"><use href="#hammer"/></svg><svg width="24" height="24"><use href="#hammer"/></svg><svg width="16" height="16"><use href="#hammer"/></svg></div>
+</section>
+</main>
+</html>

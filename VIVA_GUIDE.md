@@ -2,11 +2,11 @@
 
 ## FF-101 — React startup
 
-Open [main.jsx](client/src/main.jsx) first. The browser loads [index.html](client/index.html). React uses `createRoot` and `render` to mount [App.jsx](client/src/App.jsx). The root component `App` displays the project name using [index.css](client/src/index.css). No parent page exists yet. Homepage sections are planned for FF-104.
+Open [main.jsx](client/src/main.jsx) first. The browser loads [index.html](client/index.html). React uses `createRoot` and `render` to mount [App.jsx](client/src/App.jsx). The root component App provides routing and session state. AppShell supplies H1 and Home renders H2.
 
 Anyone can open this screen. The root screen has no form. AuthProvider now checks the current session before routing. A missing root element prevents React from mounting.
 
-**Demo.** Run `npm run dev` from the root and open [the local client](http://127.0.0.1:5173). The FixFlow heading was verified in Edge.
+**Demo.** Run `npm run dev` from the root and open [the local client](http://127.0.0.1:5173). Look for the FixFlow brand in the navbar.
 
 - **Where does React start?** In main.jsx, where React attaches to the root element.
 - **What does App do?** It sets up the session provider, page routes and dashboard guards.
@@ -47,7 +47,7 @@ Open [seed.js](server/src/scripts/seed.js) first. This is a local developer comm
 
 1. Run `npm run seed` from the [root](package.json). The [server script](server/package.json) loads the private environment file and runs `seedDemo`.
 2. `checkDemoSettings` rejects production mode, any target other than the approved local demo URI and missing or oversized passwords. See [environment placeholders](server/.env.example). A failed check stops the seed with a nonzero exit code.
-3. `connectDatabase` prepares the indexes. `seedDemo` checks category slugs. `seedUser` checks normalized email and hashes new passwords with bcrypt. `seedWorker` checks the linked User ID before creating a profile.
+3. `connectDatabase` prepares the indexes. `seedDemo` checks category slugs. `seedUser` checks normalized email and hashes new passwords with bcrypt. It renames only the original fictional worker fixtures matching their email, role, ID and previous name. Demo Ali becomes Ali Raza, Demo Bilal becomes Bilal Ahmed and Demo Hasan becomes Hassan Khan. Later runs leave the new names and custom edits alone. `seedWorker` checks the linked User ID before creating a profile.
 4. `seedAcceptedVisit` uses a fixed demo booking ID. On first creation it sets yesterday's noon in Lahore, stored as 07:00 UTC. Its history links the customer request and assigned worker acceptance. Later runs preserve that date and any subsequent decisions.
 
 **Demo.** Run the command twice and refresh Compass after each run. On a fresh demo database both runs yielded 10 accounts, 6 categories, 7 profiles, 1 accepted visit and 0 reviews. All documents matched. The script does not reset existing accounts or edited profiles. FF-103 adds login and role checks. Review permissions are planned for FF-303.
@@ -100,4 +100,154 @@ Open [App.jsx](client/src/App.jsx) at `DashboardAccount.handleLogout`. [AuthCont
 - **Why increment the version?** Older signed tokens no longer match the database.
 - **Does this affect other sessions?** Yes. Earlier cookies for that account in the same database become invalid.
 
-See [progress](PROGRESS.md) for verification and pending tasks.
+## FF-104 H1 - Navbar
+
+Open [Navbar.jsx](client/src/components/common/Navbar.jsx) first. In [App.jsx](client/src/App.jsx), the parent layout [AppShell.jsx](client/src/components/common/AppShell.jsx) renders one Navbar above its Outlet. The homepage [Home.jsx](client/src/pages/Home.jsx) and the role dashboards share that layout. The login and registration screens keep their own layout.
+
+**Branding.** [Logo.jsx](client/src/components/common/Logo.jsx) renders the two-color name and [FF roofline](client/src/assets/images/fixflow.svg). Navbar wraps Logo in the Home link. The image has empty alt text because the visible name already labels the link. [index.html](client/index.html) uses the same SVG as the favicon. No API or database call is needed.
+
+- [index.css](client/src/index.css) supplies colors, spacing, local typography and reduced motion. Below 1024 px the toggle controls the menu. Its aria-expanded value follows React state. `closeMenu` runs on link selection. `handleEscape` closes the menu and focuses the toggle.
+- [useAuth](client/src/context/AuthContext.jsx) provides the restored user. Guests see Login and Sign Up. The dashboard link uses the stored account role. `ProtectedProfile` checks for a signed-in user. The server still checks private requests. Ordinary links change the URL without a database write.
+- `Navbar.handleLogout` calls `logout` in [AuthContext.jsx](client/src/context/AuthContext.jsx), then [logoutAccount](client/src/api/authApi.js). [POST /api/auth/logout](server/src/routes/authRoutes.js) uses [checkOrigin](server/src/middleware/validationMiddleware.js) and [requireAuth](server/src/middleware/authMiddleware.js). The [logout controller](server/src/controllers/authController.js) increments sessionVersion on [User](server/src/models/User.js) and clears the cookie. On failure the navbar shows an alert.
+
+**Demo.** Open [the demo homepage](http://127.0.0.1:5174/). On a narrow screen, focus the menu, press Enter, Tab and Escape. Use Login with a demo account and show the changed actions. Select Logout. The Services and Profile destinations are placeholders. How It Works opens H5. Become a Professional opens H6. H1 is approved.
+
+- **Why use AppShell?** It renders navigation once while React Router swaps the page in the Outlet.
+- **Does hiding an action enforce permissions?** No. Express checks the authenticated account and role before returning protected dashboard data.
+
+## FF-104 H2 - Hero
+
+Open [Hero.jsx](client/src/components/home/Hero.jsx) at the `Hero` function. [Home.jsx](client/src/pages/Home.jsx) renders it inside the main element below the shared [AppShell](client/src/components/common/AppShell.jsx) header.
+
+- The heading, description and single action are public. React Router's Link opens /services via [App.jsx](client/src/App.jsx). This click does not submit a booking or call an API. It needs no form validation, account or database write. The directory remains a placeholder.
+- [index.css](client/src/index.css) sizes the heading with clamp(). The SVG clipPath uses proportional coordinates and cubic curves for two smooth steps. The shorter hero and reduced top margin bring the two-line heading closer to the navbar. The image extends under the shorter paragraph. Below 768 px the photo stacks below the button with rounded corners. Only the button color transitions on hover when motion is allowed.
+- Hero() imports the local [Faisalabad workshop](client/src/assets/images/aa-dil-faisalabad-2598290.jpg) JPEG. The browser loads it from the app, so the demo needs no external photo service. CSS uses object-fit, scale and transform-origin to put both faces inside the stepped area. The phone layout uses a wider view. See the [photo credit](README.md).
+- [Global typography](client/src/index.css) uses locally installed Fontsource fonts. Plus Jakarta Sans 500 styles the hero and Popular Services headings. The em element uses its local italic face and the brand orange. Outfit 600 styles other headings and Outfit 500 is reserved for card titles. DM Sans covers body text and inputs at 400, labels and links at 500 and buttons at 600. The logo keeps Space Grotesk 700. The hero uses 24px and 32px gaps.
+
+**Demo.** Open the [demo homepage](http://127.0.0.1:5174/), compare desktop and mobile layouts and click Book a Service. The URL should end in /services. The link check passed. Full HQA is pending.
+
+- **Why use an SVG clip path?** Its curves scale with the photo while the full JPEG stays intact.
+- **What does clamp() do?** It lets text scale with the viewport between a minimum and a maximum size.
+
+## FF-104 H3 - Popular Services
+
+Anyone can browse available services. Open [PopularServices.jsx](client/src/components/home/PopularServices.jsx) first and find loadServices().
+
+1. [Home.jsx](client/src/pages/Home.jsx) renders PopularServices() below Hero(). Its effect starts loadServices() and cancels the request if the visitor leaves.
+2. [categoryApi.js](client/src/api/categoryApi.js) calls getCategories() through the [shared client](client/src/api/http.js) to request GET /api/categories.
+3. [app.js](server/src/app.js) mounts [categoryRoutes.js](server/src/routes/categoryRoutes.js). The public GET route calls listCategories() in [categoryController.js](server/src/controllers/categoryController.js).
+4. The controller uses [Category.js](server/src/models/Category.js) to find active records. It returns name, slug and iconKey. There is no form input, login requirement or database write.
+5. PopularServices() uses servicePhotos to order recognized slugs and choose the matching local JPEG from the supplied archive. Missing categories are skipped. It shows a message while loading, if no matches exist or if the request fails.
+6. [ServiceCard.jsx](client/src/components/home/ServiceCard.jsx) shows the photo with an empty alt attribute because the adjacent service name already labels the link. It links to /services with the encoded slug. [index.css](client/src/index.css) controls columns, focus and hover. The service-card-photo wrapper clips the 1.04x zoom so the image stays above its DM Sans 500 label. CSS dims only the three brighter photos. Reduced motion disables the 250ms animation. The directory in [App.jsx](client/src/App.jsx) is still a placeholder.
+
+**Demo.** Open the [demo homepage](http://127.0.0.1:5174/), inspect the [categories response](http://127.0.0.1:5174/api/categories), then tab to Electrician and press Enter. Check that the URL ends in /services?category=electrical.
+
+- **Why use a slug?** It is a unique URL key that can stay the same when a display name changes.
+- **Why filter active records on the server?** Every client receives only available categories, even when calling the endpoint directly.
+
+## FF-104 H4 - Featured Professionals
+
+Anyone can view up to three public worker summaries. Open [FeaturedProfessionals.jsx](client/src/components/home/FeaturedProfessionals.jsx) first and find loadProfessionals().
+
+1. [Home.jsx](client/src/pages/Home.jsx) renders FeaturedProfessionals() after PopularServices(). Its effect runs loadProfessionals() and cancels the request when the visitor leaves.
+2. [workerApi.js](client/src/api/workerApi.js) uses getWorkers() and the [shared client](client/src/api/http.js) to request GET /api/workers. [app.js](server/src/app.js) mounts [workerRoutes.js](server/src/routes/workerRoutes.js), which calls listWorkers() in [workerController.js](server/src/controllers/workerController.js).
+3. This public read requires no login or form input. [WorkerProfile](server/src/models/WorkerProfile.js) supplies approval, availability, experience, location and visit fee. MongoDB keeps approved, available profiles linked to a worker [User](server/src/models/User.js) and an active [Category](server/src/models/Category.js).
+4. MongoDB matches [Review](server/src/models/Review.js) records by workerId against the profile's userId. It averages ratings and counts reviews. Highest rating comes first, then most reviews, then name and user ID for a stable order. In fixflow_demo only, the alphabetical tie breaker ignores the Demo prefix. The server returns at most three summaries with only public fields. No account credentials, contact details or review comments are sent.
+5. React handles loading, empty and failed requests. [WorkerCard.jsx](client/src/components/common/WorkerCard.jsx) renders WorkerCard() for each result. WorkerAvatar() derives initials from the first and last words of the stored name. For a verified portrait, use a local worker-*.jpg, .jpeg, .png or .webp file in [images](client/src/assets/images) and store its filename in WorkerProfile.imageKey. The controller restricts the filename format. The card uses a bundled image if found and shows initials if it is missing or fails to load. A reviewed worker gets a gold star, average and count. Zero reviews show a charcoal New badge. All three featured names are fictional in the demo. [index.css](client/src/index.css) controls layout and hover.
+6. [App.jsx](client/src/App.jsx) accepts /workers/:id using the worker account ID and /services for View all. Both destinations are placeholders until their own tasks. No booking or database write occurs.
+
+**Demo.** Open the [demo homepage](http://127.0.0.1:5174/) and compare the cards with the [worker response](http://127.0.0.1:5174/api/workers). Tab to View Profile, press Enter and compare the ID in the URL. Return home and activate View all.
+
+- **Why join reviews using userId?** Review.workerId references the worker account. The profile has a separate document ID.
+- **Why show New?** Without reviews there is no average. Showing zero stars would imply a rating that nobody gave.
+
+## FF-104 H5 - How It Works
+
+Open [HowItWorks.jsx](client/src/components/home/HowItWorks.jsx) first. Anyone can read the three steps on the homepage.
+
+1. [Home.jsx](client/src/pages/Home.jsx) renders HowItWorks() below FeaturedProfessionals(). The steps array stores each title, description and Lucide icon. map() renders an ordered list and padStart() formats the numbers.
+2. [Navbar.jsx](client/src/components/common/Navbar.jsx) already links to /#how-it-works. React Router opens the homepage if needed. useLocation() lets the shared effect in Home() detect this URL, focus the section and call scrollIntoView(). ResizeObserver checks for late-loading cards moving the target down.
+3. [index.css](client/src/index.css) stacks the steps below 768px and uses equal columns on larger screens. The scroll is instant when reduced motion is enabled. The steps explain booking without submitting a request. No API, validation, login or database operation is needed for this section.
+
+**Demo.** Open [Services](http://127.0.0.1:5174/services), select How It Works from the menu and check the [homepage anchor](http://127.0.0.1:5174/#how-it-works). Show the same steps on a phone.
+
+- **Why use map()?** One template renders all three steps in order, so changing a description only requires editing the array.
+- **Why handle the hash in Home()?** Both homepage anchors can use the same focus and scroll logic after React renders their sections.
+
+## FF-104 H6 - Become a Professional
+
+Open [BecomeProfessional.jsx](client/src/components/home/BecomeProfessional.jsx) first. BecomeProfessional() calls useAuth() to read the current user and chooses one action.
+
+1. [Navbar.jsx](client/src/components/common/Navbar.jsx) links to /#become-a-professional. [Home.jsx](client/src/pages/Home.jsx) renders the banner after HowItWorks() and scrolls to the focused section. [index.css](client/src/index.css) stacks the banner on phones.
+2. [AuthContext.jsx](client/src/context/AuthContext.jsx) restores the existing session through restoreSession() and [getSession()](client/src/api/authApi.js). The banner makes no separate API request or database write.
+3. Guests follow a Link to [worker registration](http://127.0.0.1:5174/register?role=worker). [Register.jsx](client/src/pages/auth/Register.jsx) reads the query with useSearchParams(). Only worker preselects Worker. The user can still change that choice. Only submitting handleRegister() starts the existing FF-103 validation and registration flow. A new worker needs approval.
+4. Workers follow /worker. ProtectedDashboard() in [App.jsx](client/src/App.jsx) checks the role and the dashboard request remains server-protected. Customers and admins see guidance to register a separate worker account with a different email. Their roles remain unchanged.
+
+**Demo.** Open [the banner](http://127.0.0.1:5174/#become-a-professional) as a guest and check the selected radio without submitting. Then use the existing worker, customer and admin demo logins and return home to compare the action.
+
+- **Does role=worker grant permissions?** No. It selects a form option. The server validates registration and checks access.
+- **Why use useAuth()?** It shares the restored account with the banner, so the banner can show the correct action without fetching another copy.
+
+### Temporary homepage color comparison
+
+Open [cream-preview.html](client/cream-preview.html) to see the CSS variables and the original logo paths recolored in memory. [Open the demo preview](http://127.0.0.1:5174/cream-preview.html) and compare with the [default homepage](http://127.0.0.1:5174/). Both use [main.jsx](client/src/main.jsx) and [Home()](client/src/pages/Home.jsx). The preview sets the homepage URL before React starts. Reloading returns to the default entry. There are no new API calls, permissions or stored preferences.
+
+- **How is the comparison isolated?** Only the preview entry loads the cream variables and color overrides.
+- **Why use a darker orange for links?** It provides stronger text contrast on cream and white surfaces.
+
+## Dual Theme (Dark and Warm Cream)
+
+Anyone can switch between Dark and Warm Cream mode from the Navbar (or the Login and Register headers). Open [ThemeContext.jsx](client/src/context/ThemeContext.jsx) first.
+
+1. Before React mounts, the inline script in [index.html](client/index.html) checks `localStorage.getItem('fixflow-theme')`. If nothing valid is saved, it checks `prefers-color-scheme: dark` and sets `document.documentElement.dataset.theme` to `'dark'` or `'cream'`. This prevents a flash of the wrong theme on reload.
+2. [main.jsx](client/src/main.jsx) wraps `<App />` in `ThemeProvider`. `ThemeContext.jsx` reads the initial `dataset.theme` and exposes `{ theme, toggleTheme }` via `useTheme()`. Calling `toggleTheme()` updates the DOM attribute, React state and `localStorage` (wrapped in `try/catch` so blocked storage still switches for the current visit).
+3. [ThemeToggle.jsx](client/src/components/common/ThemeToggle.jsx) renders a keyboard-accessible button showing a Sun icon in dark mode and a Moon icon in cream mode, with a descriptive `aria-label` and `title`. It is placed in [Navbar.jsx](client/src/components/common/Navbar.jsx), [Login.jsx](client/src/pages/auth/Login.jsx) and [Register.jsx](client/src/pages/auth/Register.jsx). Dashboards inherit the navbar toggle through `AppShell`.
+4. [index.css](client/src/index.css) defines dark CSS variables on `:root` and Warm Cream overrides on `:root[data-theme="cream"]`. All sections read those variables, so no component needs separate theme conditionals. Transitions run for 220ms only when `prefers-reduced-motion: no-preference` matches. No API call, authentication or database write is needed.
+
+**Demo.** Click the Sun/Moon toggle in the Navbar, reload the page and confirm the selected theme persists. Check Login and Register as well.
+
+- **Why set `dataset.theme` in `index.html` instead of `useEffect`?** Setting it before CSS and React load avoids a brief flash of the wrong background color.
+- **What happens if a browser blocks `localStorage`?** The `try/catch` block catches the error, and the user can still toggle themes for the current visit.
+
+## FF-104 H7 - Footer
+
+Open [Footer.jsx](client/src/components/common/Footer.jsx) first. [AppShell.jsx](client/src/components/common/AppShell.jsx) renders `<Footer />` once below `<Outlet />`, so the homepage and all shell routes share it automatically.
+
+1. `Footer()` reuses [Logo.jsx](client/src/components/common/Logo.jsx) wrapped in a React Router `<Link to="/">`.
+2. `quickLinks` and `serviceLinks` render two labeled `<nav>` lists using `map()`. Service links pass the encoded category slug to `/services?category=<slug>`, matching H3.
+3. `showPlaceholders` reads `import.meta.env.DEV`. During local development/previews it displays plain text placeholders (`[contact email]`, `[phone number]`, `[social links]`). In production builds, Vite removes that column so no missing links or invented contact details appear.
+4. `new Date().getFullYear()` keeps the copyright year current automatically. Styling in [index.css](client/src/index.css) uses CSS variables only, so Dark and Warm Cream modes both work with no extra JS. No API call, authentication or database write is needed.
+
+**Demo.** Scroll to the bottom of the homepage in Dark and Warm Cream modes, click a service link (for example `Plumber`) and check that the URL ends in `/services?category=plumbing`. Check on mobile width (360px/390px) that columns stack cleanly.
+
+- **Why use `import.meta.env.DEV` for placeholders?** It lets students review the footer layout locally while ensuring unverified contact details never appear in a production build.
+- **Why render `Footer` in `AppShell` instead of `Home`?** Every main page shares one footer automatically without duplicating markup.
+
+## FF-105 - Professional profile, slot picker and booking
+
+Open [WorkerProfile.jsx](client/src/pages/WorkerProfile.jsx) or [BookService.jsx](client/src/pages/customer/BookService.jsx) first. Anyone can view an approved profile; only signed-in customers can book a visit.
+
+1. **Profile:** [WorkerProfile.jsx](client/src/pages/WorkerProfile.jsx) calls `getWorker` in [workerApi.js](client/src/api/workerApi.js) (`GET /api/workers/:id`). `getWorker` in [workerController.js](server/src/controllers/workerController.js) checks `approval: 'approved'` and `available: true`, reads [WorkerProfile](server/src/models/WorkerProfile.js) and aggregates [Review](server/src/models/Review.js) ratings.
+2. **Slots:** [SlotPicker.jsx](client/src/components/common/SlotPicker.jsx) offers the next 14 days in `Asia/Karachi` and calls `getWorkerSlots` (`GET /api/workers/:id/slots?date=YYYY-MM-DD`). `getSlots` builds hourly slots from `09:00` to `17:00` PKT, skips past times and unavailable weekdays, and removes hours already held in [Booking](server/src/models/Booking.js) (`slotHeld: true`).
+3. **Create booking:** Submitting [BookService.jsx](client/src/pages/customer/BookService.jsx) calls `createBooking` in [bookingApi.js](client/src/api/bookingApi.js) (`POST /api/bookings`). [bookingRoutes.js](server/src/routes/bookingRoutes.js) runs `requireAuth` and `requireRole('customer')`. `createBooking` in [bookingController.js](server/src/controllers/bookingController.js) re-validates the future hour slot, reads `categoryId` and `visitFeePKR` from MongoDB, and saves a `pending` booking with `slotHeld: true` and its first `history` entry.
+4. **Conflict handling:** If two customers submit the same hour together, MongoDB's unique partial index rejects the second write with code `11000`. [errorMiddleware.js](server/src/middleware/errorMiddleware.js) turns that into HTTP `409 SLOT_TAKEN`, and `BookService.jsx` refreshes the slot list.
+5. **Persistence check:** After redirecting to `/customer`, [App.jsx](client/src/App.jsx) calls `listBookings` (`GET /api/bookings`) so the saved booking remains visible after a full page refresh.
+
+**Demo.** Open an approved worker profile from the homepage, click **Log in to Book** (or **Book a Visit** if signed in as a customer), pick an open future hour, enter an address and issue, click **Confirm Booking**, then refresh `/customer`.
+
+- **Why does `createBooking` read the fee again from MongoDB?** A browser request can be edited or outdated, so the server always saves the real current `visitFeePKR` from `WorkerProfile`.
+- **How does `FixFlow` prevent double booking?** The `Booking` model defines a unique partial index on `(workerId, scheduledAt)` where `slotHeld: true`, so MongoDB allows only one active booking per worker per hour.
+
+## FF-201 - Service directory search, filters and sorting
+
+Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/src/components/common/FilterBar.jsx) first. Anyone can search and filter approved workers on `/services`.
+
+1. **URL state:** `Services()` reads `q`, `category`, `city`, `area`, `minRating`, `maxFee` and `sort` from `useSearchParams()`. Changing any filter updates the URL query string immediately, so reloading the page or sharing the link preserves the exact filters.
+2. **API call:** `Services()` loads dropdown options from `getCategories()` (`GET /api/categories`) and fetches matching workers using `getWorkers(params, signal)` in [workerApi.js](client/src/api/workerApi.js) (`GET /api/workers`).
+3. **Server filtering:** `listWorkers` in [workerController.js](server/src/controllers/workerController.js) escapes user search text with `escapeRegex`, applies `$match` filters for approved/available profiles, city, area, fee, category slug and search term, computes ratings from [Review](server/src/models/Review.js), applies `minRating` and `sort`, and returns `{ data, meta }` using `$facet`.
+4. **States:** React shows loading, error with **Retry**, empty state with **Reset filters**, or the responsive `<WorkerCard />` grid with result count. Styling uses existing Dark and Warm Cream CSS variables.
+
+**Demo.** Click a service card on the homepage (for example `Plumber`), add a city (`Lahore`) and max fee (`1000`), switch sort to `Fee: Low to high`, refresh the page to show filters persist, then click **Reset**.
+
+- **Why keep filters in the URL?** Refreshing the browser, clicking Back, or sharing a link keeps the exact search results without extra storage.
+- **Why escape search text before creating a `RegExp`?** So special characters like `(` or `.` cannot crash the regex or change the query unexpectedly.

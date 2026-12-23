@@ -8,6 +8,10 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/outfit": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "axios": "^1.23.0",
     "lucide-react": "^1.96.0",
     "react": "^19.2.0",

@@ -1,0 +1,159 @@
+// Let signed-in customers choose a slot, enter visit details and submit a pending booking.
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, CheckCircle2 } from 'lucide-react'
+import { getWorker } from '../../api/workerApi.js'
+import { createBooking } from '../../api/bookingApi.js'
+import SlotPicker from '../../components/common/SlotPicker.jsx'
+
+export default function BookService() {
+  const { workerId } = useParams()
+  const navigate = useNavigate()
+  const [worker, setWorker] = useState(null)
+  const [loadState, setLoadState] = useState('loading')
+  const [selectedSlot, setSelectedSlot] = useState('')
+  const [address, setAddress] = useState('')
+  const [issue, setIssue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  const handleSelectSlot = useCallback(slot => {
+    setSelectedSlot(slot)
+    setError('')
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoadState('loading')
+    getWorker(workerId, controller.signal)
+      .then(data => {
+        setWorker(data)
+        setLoadState('ready')
+      })
+      .catch(err => {
+        if (controller.signal.aborted) return
+        setLoadState(err.response?.status === 404 ? 'not_found' : 'error')
+      })
+    return () => controller.abort()
+  }, [workerId])
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    if (!selectedSlot) {
+      setError('Please select an available time slot.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await createBooking({
+        workerId,
+        scheduledAt: selectedSlot,
+        address,
+        issue,
+      })
+      navigate('/customer', { replace: true })
+    } catch (err) {
+      const message = err.response?.data?.error?.message || 'Could not confirm booking. Please try again.'
+      setError(message)
+      if (err.response?.status === 409) {
+        setSelectedSlot('')
+        setRefreshKey(key => key + 1)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loadState === 'loading') {
+    return <main className="detail-page"><p className="theme-muted" role="status">Loading booking form...</p></main>
+  }
+
+  if (loadState !== 'ready') {
+    return (
+      <main className="detail-page">
+        <section className="detail-card">
+          <h1>{loadState === 'not_found' ? 'Professional unavailable' : 'Could not load booking form'}</h1>
+          <p className="theme-muted mt-2">Please return to the homepage and choose an available professional.</p>
+          <Link className="profile-secondary-link mt-5" to="/">
+            <ArrowLeft size={16} aria-hidden="true" /> Back to Home
+          </Link>
+        </section>
+      </main>
+    )
+  }
+
+  return (
+    <main className="detail-page">
+      <Link className="profile-back-link" to={`/workers/${worker.id}`}>
+        <ArrowLeft size={16} aria-hidden="true" /> Back to {worker.name}
+      </Link>
+
+      <section className="detail-card">
+        <div className="booking-header">
+          <div>
+            <h1>Book {worker.name}</h1>
+            <p className="theme-muted mt-1">
+              {worker.profession} &middot; {[worker.area, worker.city].filter(Boolean).join(', ')}
+            </p>
+          </div>
+          <div className="booking-fee-pill">
+            <span>Visit fee</span>
+            <strong>PKR {worker.visitFeePKR.toLocaleString('en-PK')}</strong>
+          </div>
+        </div>
+
+        <form className="booking-form" onSubmit={handleSubmit}>
+          <SlotPicker
+            workerId={worker.id}
+            selectedSlot={selectedSlot}
+            onSelect={handleSelectSlot}
+            refreshKey={refreshKey}
+          />
+
+          <div className="booking-field">
+            <label htmlFor="booking-address">Service address</label>
+            <input
+              id="booking-address"
+              name="address"
+              type="text"
+              minLength={5}
+              maxLength={300}
+              placeholder="House/Flat, street, block and area"
+              value={address}
+              onChange={event => setAddress(event.target.value)}
+              required
+            />
+          </div>
+
+          <div className="booking-field">
+            <label htmlFor="booking-issue">Describe the issue</label>
+            <textarea
+              id="booking-issue"
+              name="issue"
+              rows={4}
+              minLength={5}
+              maxLength={500}
+              placeholder="Briefly explain what needs repair or maintenance"
+              value={issue}
+              onChange={event => setIssue(event.target.value)}
+              required
+            />
+          </div>
+
+          <p className="theme-muted text-sm">
+            Payment is cash after service. Materials and extra work are agreed separately.
+          </p>
+
+          {error && <p className="theme-alert text-sm" role="alert">{error}</p>}
+
+          <button className="auth-action booking-submit" type="submit" disabled={busy}>
+            <CheckCircle2 size={18} aria-hidden="true" />
+            {busy ? 'Confirming booking...' : 'Confirm Booking'}
+          </button>
+        </form>
+      </section>
+    </main>
+  )
+}

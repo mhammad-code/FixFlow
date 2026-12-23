@@ -1,0 +1,80 @@
+<!-- Preview the cream homepage in Vite without changing the main entry point. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/images/fixflow.svg" />
+    <title>FixFlow | Cream preview</title>
+    <style>
+      :root {
+        --cream-canvas: #F8F5EF;
+        --cream-surface: #FFFFFF;
+        --cream-text: #20201E;
+        --cream-muted: #64615C;
+        --cream-accent: #EA580C;
+        --cream-link: #C2410C;
+        --cream-soft: #FFF0E5;
+        --cream-border: #E7E2D9;
+      }
+
+      /* Keep routes outside this homepage comparison in the regular theme. */
+      .app-shell:has(.hero) {
+        background-color: var(--cream-canvas);
+        color: var(--cream-text);
+      }
+
+      .app-shell:has(.hero) :is(.site-header, .hero, .popular-services, .featured-professionals, .how-it-works) {
+        --canvas: var(--cream-canvas);
+        --panel: var(--cream-surface);
+        --card: var(--cream-surface);
+        --text: var(--cream-text);
+        --muted: var(--cream-muted);
+        --brand: var(--cream-link);
+        --brand-hover: var(--cream-text);
+        --cta-text: var(--cream-text);
+        --divider: var(--cream-border);
+      }
+
+      .app-shell:has(.hero) .fixflow-logo img { content: var(--cream-logo); }
+      .app-shell:has(.hero) :is(.navbar-signup, .hero-cta) { background: var(--cream-accent); }
+      .app-shell:has(.hero) :is(.navbar-signup, .hero-cta):hover {
+        background: var(--cream-link);
+        color: var(--cream-surface);
+      }
+
+      .app-shell :is(.hero h1, .popular-services h2, .service-card, .featured-header h2, .how-it-works h2, .how-it-works h3) {
+        color: var(--cream-text);
+      }
+
+      .app-shell .worker-avatar { background: var(--cream-soft); }
+      .app-shell .worker-rating .worker-new {
+        background: var(--cream-canvas);
+        color: var(--cream-muted);
+      }
+
+      .app-shell .how-step-marker svg { color: var(--cream-accent); }
+      .app-shell .how-it-works li:not(:last-child)::after { border-color: var(--cream-border); }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      // Recolor the original SVG paths in memory for the preview only.
+      import logo from './src/assets/images/fixflow.svg?raw'
+      const root = document.documentElement
+      const colors = getComputedStyle(root)
+      const svg = new DOMParser().parseFromString(logo, 'image/svg+xml')
+      const [fix, flow] = svg.querySelectorAll('path')
+      fix.setAttribute('fill', colors.getPropertyValue('--cream-text').trim())
+      flow.setAttribute('fill', colors.getPropertyValue('--cream-accent').trim())
+      const logoUrl = 'data:image/svg+xml,' + encodeURIComponent(svg.documentElement.outerHTML)
+      document.querySelector('link[rel="icon"]').href = logoUrl
+      root.style.setProperty('--cream-logo', 'url("' + logoUrl + '")')
+
+      // BrowserRouter expects the homepage path. Reloading returns to the default theme.
+      history.replaceState(null, '', '/' + location.hash)
+      await import('./src/main.jsx')
+    </script>
+  </body>
+</html>

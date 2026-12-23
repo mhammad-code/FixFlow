@@ -30,11 +30,21 @@ function checkDemoSettings() {
   return uri
 }
 
+// Rename only these original fictional fixtures. Keep custom names on repeat runs.
+const originalWorkerNames = {
+  electrical: 'Demo Ali',
+  plumbing: 'Demo Bilal',
+  carpentry: 'Demo Hasan',
+}
+
 async function seedUser(alias, name, role) {
   const email = alias + '@fixflow.example'
   const existing = await User.findOne({ email })
   if (existing) {
     if (existing.role !== role) throw new Error('Demo account role conflict: ' + alias)
+    if (role === 'worker' && existing.name === originalWorkerNames[alias]) {
+      await User.updateOne({ _id: existing._id, email, role, name: existing.name }, { $set: { name } })
+    }
     return existing
   }
 
@@ -104,15 +114,15 @@ async function seedDemo() {
   await seedUser('admin', 'Demo Admin', 'admin')
   const customer = await seedUser('customer1', 'Demo Sana', 'customer')
   await seedUser('customer2', 'Demo Umar', 'customer')
-  await seedWorker('electrical', 'Demo Ali', 'Model Town', 800)
-  const plumber = await seedWorker('plumbing', 'Demo Bilal', 'Gulberg', 900)
+  await seedWorker('electrical', 'Ali Raza', 'Model Town', 800)
+  const plumber = await seedWorker('plumbing', 'Bilal Ahmed', 'Gulberg', 900)
   await seedWorker('ac-repair', 'Demo Noor', 'Johar Town', 1200)
-  await seedWorker('carpentry', 'Demo Hasan', 'Garden Town', 950)
+  await seedWorker('carpentry', 'Hassan Khan', 'Garden Town', 950)
   await seedWorker('painting', 'Demo Sara', 'Iqbal Town', 750)
   await seedWorker('cleaning', 'Demo Hina', 'Faisal Town', 700)
   await seedWorker('electrical', 'Demo Zain', 'Cantt', 850, 'pending')
   await seedAcceptedVisit(customer, plumber)
-  console.log('fixflow_demo seed finished. Existing records were preserved.')
+  console.log('fixflow_demo seed finished. Existing IDs and booking history were preserved.')
 }
 
 seedDemo()
