@@ -10,7 +10,12 @@ import AppShell from './components/common/AppShell.jsx'
 import Home from './pages/Home.jsx'
 import Services from './pages/Services.jsx'
 import WorkerProfile from './pages/WorkerProfile.jsx'
+import Profile from './pages/Profile.jsx'
 import BookService from './pages/customer/BookService.jsx'
+import CustomerDashboard from './pages/customer/CustomerDashboard.jsx'
+import WorkerDashboard from './pages/worker/WorkerDashboard.jsx'
+import BookingDetails from './pages/BookingDetails.jsx'
+import BookingCard from './components/common/BookingCard.jsx'
 import Register from './pages/auth/Register.jsx'
 import Login from './pages/auth/Login.jsx'
 
@@ -28,7 +33,7 @@ function GuestRoute({ children }) {
 
 function ProtectedProfile() {
   const { user } = useAuth()
-  return user ? <main className="p-8">[Account profile]</main> : <Navigate to="/login" replace />
+  return user ? <Profile /> : <Navigate to="/login" replace />
 }
 
 function ProtectedCustomer({ children }) {
@@ -42,18 +47,15 @@ function ProtectedDashboard({ role }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
   if (user.role !== role) return <Navigate to={'/' + user.role} replace />
+  if (role === 'customer') return <CustomerDashboard />
+  if (role === 'worker') return <WorkerDashboard />
   return <DashboardAccount role={role} />
 }
 
-const PKT_FORMAT = new Intl.DateTimeFormat('en-PK', {
-  timeZone: 'Asia/Karachi',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-})
+function ProtectedBookingDetails() {
+  const { user } = useAuth()
+  return user ? <BookingDetails /> : <Navigate to="/login" replace />
+}
 
 function DashboardAccount({ role }) {
   const { logout, restoreSession } = useAuth()
@@ -72,16 +74,20 @@ function DashboardAccount({ role }) {
       else setError(authMessage(err))
     })
 
-    if (role === 'customer') {
+    if (role === 'customer' || role === 'worker') {
       listBookings().then(data => {
         if (active) setBookings(data)
       }).catch(() => {
-        // Keep the dashboard usable even if the bookings preview request fails.
+        // Keep the dashboard usable even if bookings fail to load briefly.
       })
     }
 
     return () => { active = false }
   }, [role, restoreSession])
+
+  function handleBookingUpdated(updated) {
+    setBookings(prev => prev.map(item => (item.id === updated.id ? { ...item, ...updated } : item)))
+  }
 
   async function handleLogout() {
     setBusy(true)
@@ -94,34 +100,30 @@ function DashboardAccount({ role }) {
     }
   }
 
+  const wide = role === 'customer' || role === 'worker'
+
   return (
     <main className="grid place-items-center px-4 py-8">
-      <section className={role === 'customer' ? 'auth-panel w-full max-w-[720px] rounded-2xl border p-5 sm:p-9' : 'auth-panel w-full max-w-[480px] rounded-2xl border p-5 sm:p-9'}>
+      <section className={wide ? 'auth-panel w-full max-w-[780px] rounded-2xl border p-5 sm:p-9' : 'auth-panel w-full max-w-[480px] rounded-2xl border p-5 sm:p-9'}>
         <p className="mb-6 border-b pb-5 text-xl font-bold tracking-tight">FixFlow</p>
         {account ? (
           <>
             <h1 className="text-3xl font-bold tracking-tight first-letter:uppercase">{account.role} dashboard</h1>
             <p className="mt-4 theme-muted">Signed in as <strong className="theme-text">{account.name}</strong></p>
             {role === 'worker' && <p className="mt-2">Profile status: <span className="theme-link">{account.approval}</span></p>}
-            {role === 'customer' && (
+            {wide && (
               <div className="mt-7">
-                <h2 className="text-lg font-semibold mb-3">Your bookings</h2>
+                <h2 className="text-lg font-semibold mb-3">{role === 'worker' ? 'Assigned bookings & requests' : 'Your bookings'}</h2>
                 {bookings.length === 0 ? (
-                  <p className="theme-muted text-sm">You have no bookings yet. Choose a professional from the homepage to book a visit.</p>
+                  <p className="theme-muted text-sm">
+                    {role === 'worker'
+                      ? 'No booking requests yet.'
+                      : 'You have no bookings yet. Choose a professional from the homepage to book a visit.'}
+                  </p>
                 ) : (
                   <ul className="booking-list">
                     {bookings.map(item => (
-                      <li key={item.id} className="booking-list-item">
-                        <div>
-                          <strong>{item.workerName}</strong>
-                          <span className="theme-muted text-sm"> &middot; {item.category}</span>
-                          <p className="theme-muted text-sm mt-1">
-                            {PKT_FORMAT.format(new Date(item.scheduledAt))} PKT &middot; PKR {item.feePKR.toLocaleString('en-PK')}
-                          </p>
-                          <p className="text-sm mt-1">{item.issue}</p>
-                        </div>
-                        <span className="booking-status">{item.status.replace('_', ' ')}</span>
-                      </li>
+                      <BookingCard key={item.id} booking={item} role={role} onUpdated={handleBookingUpdated} />
                     ))}
                   </ul>
                 )}
@@ -152,6 +154,7 @@ export default function App() {
             <Route path="/services" element={<Services />} />
             <Route path="/workers/:id" element={<WorkerProfile />} />
             <Route path="/book/:workerId" element={<ProtectedCustomer><BookService /></ProtectedCustomer>} />
+            <Route path="/bookings/:id" element={<ProtectedBookingDetails />} />
             <Route path="/profile" element={<ProtectedProfile />} />
             {['customer', 'worker', 'admin'].map(role => (
               <Route key={role} path={'/' + role} element={<ProtectedDashboard role={role} />} />

@@ -262,3 +262,160 @@ export async function getSlots(req, res) {
 
   res.json({ data: { date: dateString, slots } })
 }
+
+export async function getOwnWorkerProfile(req, res) {
+  const profile = await WorkerProfile.findOne({ userId: req.user._id })
+    .populate('categoryId', 'name slug')
+    .lean()
+
+  if (!profile) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Worker profile not found.' } })
+  }
+
+  res.json({
+    data: {
+      id: profile._id,
+      categoryId: profile.categoryId?._id || '',
+      categoryName: profile.categoryId?.name || '',
+      categorySlug: profile.categoryId?.slug || '',
+      city: profile.city || '',
+      area: profile.area || '',
+      bio: profile.bio || '',
+      experienceYears: profile.experienceYears ?? 0,
+      visitFeePKR: profile.visitFeePKR ?? 0,
+      availableWeekdays: profile.availableWeekdays || [],
+      available: Boolean(profile.available),
+      approval: profile.approval,
+      rejectionReason: profile.rejectionReason || '',
+    },
+  })
+}
+
+export async function updateWorkerProfile(req, res) {
+  const {
+    categoryId,
+    categorySlug,
+    city,
+    area,
+    bio,
+    experienceYears,
+    visitFeePKR,
+    availableWeekdays,
+    available,
+    resubmit,
+  } = req.body || {}
+
+  const existing = await WorkerProfile.findOne({ userId: req.user._id })
+  if (!existing) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Worker profile not found.' } })
+  }
+
+  const updates = {}
+
+  if (categorySlug !== undefined && categorySlug !== '') {
+    const slug = typeof categorySlug === 'string' ? categorySlug.trim().toLowerCase() : ''
+    const category = await Category.findOne({ slug, active: true }).select('_id').lean()
+    if (!category) {
+      return res.status(400).json({ error: { code: 'INVALID_CATEGORY', message: 'Choose an active service category.' } })
+    }
+    updates.categoryId = category._id
+  } else if (categoryId !== undefined && categoryId !== '') {
+    if (!mongoose.isValidObjectId(categoryId)) {
+      return res.status(400).json({ error: { code: 'INVALID_CATEGORY', message: 'Choose a valid service category.' } })
+    }
+    const category = await Category.findOne({ _id: categoryId, active: true }).select('_id').lean()
+    if (!category) {
+      return res.status(400).json({ error: { code: 'INVALID_CATEGORY', message: 'Choose an active service category.' } })
+    }
+    updates.categoryId = category._id
+  }
+
+  if (city !== undefined) {
+    const trimmed = typeof city === 'string' ? city.trim() : ''
+    if (trimmed.length > 60) {
+      return res.status(400).json({ error: { code: 'INVALID_CITY', message: 'City must be 60 characters or fewer.' } })
+    }
+    updates.city = trimmed
+  }
+
+  if (area !== undefined) {
+    const trimmed = typeof area === 'string' ? area.trim() : ''
+    if (trimmed.length > 80) {
+      return res.status(400).json({ error: { code: 'INVALID_AREA', message: 'Area must be 80 characters or fewer.' } })
+    }
+    updates.area = trimmed
+  }
+
+  if (bio !== undefined) {
+    const trimmed = typeof bio === 'string' ? bio.trim() : ''
+    if (trimmed.length > 600) {
+      return res.status(400).json({ error: { code: 'INVALID_BIO', message: 'Bio must be 600 characters or fewer.' } })
+    }
+    updates.bio = trimmed
+  }
+
+  if (experienceYears !== undefined) {
+    const value = Number(experienceYears)
+    if (!Number.isInteger(value) || value < 0 || value > 60) {
+      return res.status(400).json({ error: { code: 'INVALID_EXPERIENCE', message: 'Experience must be a whole number from 0 to 60.' } })
+    }
+    updates.experienceYears = value
+  }
+
+  if (visitFeePKR !== undefined) {
+    const value = Number(visitFeePKR)
+    if (!Number.isFinite(value) || value < 0 || value > 100000) {
+      return res.status(400).json({ error: { code: 'INVALID_FEE', message: 'Visit fee must be between 0 and 100000 PKR.' } })
+    }
+    updates.visitFeePKR = Math.round(value)
+  }
+
+  if (availableWeekdays !== undefined) {
+    if (!Array.isArray(availableWeekdays)) {
+      return res.status(400).json({ error: { code: 'INVALID_WEEKDAYS', message: 'Choose valid working days.' } })
+    }
+    const cleanDays = [...new Set(availableWeekdays.map(Number))]
+    if (cleanDays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) {
+      return res.status(400).json({ error: { code: 'INVALID_WEEKDAYS', message: 'Working days must be Sunday (0) through Saturday (6).' } })
+    }
+    updates.availableWeekdays = cleanDays.sort((a, b) => a - b)
+  }
+
+  if (available !== undefined) {
+    if (typeof available !== 'boolean') {
+      return res.status(400).json({ error: { code: 'INVALID_AVAILABILITY', message: 'Availability must be true or false.' } })
+    }
+    // Changing availability never deletes existing bookings; it only controls new slots.
+    updates.available = available
+  }
+
+  // Only rejected workers can explicitly resubmit back to pending. Never accept approval directly.
+  if (resubmit === true && existing.approval === 'rejected') {
+    updates.approval = 'pending'
+    updates.rejectionReason = ''
+  }
+
+  const updated = await WorkerProfile.findOneAndUpdate(
+    { userId: req.user._id },
+    { $set: updates },
+    { new: true, runValidators: true },
+  ).populate('categoryId', 'name slug').lean()
+
+  res.json({
+    data: {
+      id: updated._id,
+      categoryId: updated.categoryId?._id || '',
+      categoryName: updated.categoryId?.name || '',
+      categorySlug: updated.categoryId?.slug || '',
+      city: updated.city || '',
+      area: updated.area || '',
+      bio: updated.bio || '',
+      experienceYears: updated.experienceYears ?? 0,
+      visitFeePKR: updated.visitFeePKR ?? 0,
+      availableWeekdays: updated.availableWeekdays || [],
+      available: Boolean(updated.available),
+      approval: updated.approval,
+      rejectionReason: updated.rejectionReason || '',
+    },
+  })
+}

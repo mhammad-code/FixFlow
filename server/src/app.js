@@ -4,10 +4,14 @@ import { isDatabaseReady } from './config/db.js'
 
 import cookieParser from 'cookie-parser'
 import workerRoutes from './routes/workerRoutes.js'
+import userRoutes from './routes/userRoutes.js'
 import categoryRoutes from './routes/categoryRoutes.js'
 import dashboardRoutes from './routes/dashboardRoutes.js'
 import bookingRoutes from './routes/bookingRoutes.js'
 import authRoutes from './routes/authRoutes.js'
+import { requireAuth } from './middleware/authMiddleware.js'
+import { requireRole } from './middleware/roleMiddleware.js'
+import { getOwnWorkerProfile, updateWorkerProfile } from './controllers/workerController.js'
 import { checkOrigin } from './middleware/validationMiddleware.js'
 import { handleError } from './middleware/errorMiddleware.js'
 
@@ -27,6 +31,9 @@ app.get('/api/health', getHealth)
 
 app.use('/api', checkOrigin, express.json({ limit: '16kb' }), cookieParser())
 app.use('/api/workers', workerRoutes)
+app.get('/api/worker/profile', requireAuth, requireRole('worker'), getOwnWorkerProfile)
+app.patch('/api/worker/profile', requireAuth, requireRole('worker'), updateWorkerProfile)
+app.use('/api/users', userRoutes)
 app.use('/api/categories', categoryRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/dashboard', dashboardRoutes)

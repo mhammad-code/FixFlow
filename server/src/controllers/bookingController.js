@@ -56,6 +56,9 @@ export async function createBooking(req, res) {
 
   // Always read the worker profile and fee from the database instead of trusting the browser.
   const workerObjectId = new mongoose.Types.ObjectId(workerId)
+  if (workerObjectId.equals(req.user._id)) {
+    return res.status(400).json({ error: { code: 'INVALID_WORKER', message: 'You cannot book your own profile.' } })
+  }
   const profile = await WorkerProfile.findOne({ userId: workerObjectId, approval: 'approved', available: true })
     .populate('userId', 'name role')
     .populate('categoryId', 'name active')
@@ -105,6 +108,12 @@ export async function listBookings(req, res) {
   if (req.user.role === 'customer') filter.customerId = req.user._id
   else if (req.user.role === 'worker') filter.workerId = req.user._id
 
+  const allowedStatuses = ['pending', 'accepted', 'in_progress', 'completed', 'rejected', 'cancelled']
+  const statusQuery = typeof req.query.status === 'string' ? req.query.status.trim() : ''
+  if (statusQuery && allowedStatuses.includes(statusQuery)) {
+    filter.status = statusQuery
+  }
+
   const bookings = await Booking.find(filter)
     .sort({ scheduledAt: -1 })
     .limit(50)
@@ -117,6 +126,7 @@ export async function listBookings(req, res) {
     data: bookings.map(item => ({
       id: item._id,
       workerId: item.workerId?._id,
+      customerId: item.customerId?._id,
       workerName: item.workerId?.name || 'Professional',
       customerName: item.customerId?.name || 'Customer',
       category: item.categoryId?.name || 'Service',
@@ -124,7 +134,166 @@ export async function listBookings(req, res) {
       scheduledAt: item.scheduledAt,
       issue: item.issue,
       status: item.status,
+      overdue: item.status === 'pending' && new Date(item.scheduledAt).getTime() <= Date.now(),
       createdAt: item.createdAt,
     })),
+  })
+}
+
+const TRANSITIONS = {
+  accept: { role: 'worker', from: ['pending'], to: 'accepted', requireBeforeStart: true, releaseSlot: false },
+  reject: { role: 'worker', from: ['pending'], to: 'rejected', releaseSlot: true },
+  cancel: { role: 'customer', from: ['pending', 'accepted'], to: 'cancelled', requireBeforeStart: true, releaseSlot: true },
+  start: { role: 'worker', from: ['accepted'], to: 'in_progress', requireStarted: true, releaseSlot: false },
+  complete: { role: 'worker', from: ['in_progress'], to: 'completed', releaseSlot: false },
+}
+
+const WORKER_CONTACT_STATUSES = ['accepted', 'in_progress', 'completed']
+
+export async function getBooking(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Booking not found.' } })
+  }
+
+  const booking = await Booking.findById(req.params.id)
+    .select('+address')
+    .populate('workerId', 'name')
+    .populate('customerId', 'name +phone')
+    .populate('categoryId', 'name')
+    .populate('history.actorId', 'name role')
+    .lean()
+
+  if (!booking) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Booking not found.' } })
+  }
+
+  const isCustomer = req.user.role === 'customer' && booking.customerId?._id.equals(req.user._id)
+  const isWorker = req.user.role === 'worker' && booking.workerId?._id.equals(req.user._id)
+  const isAdmin = req.user.role === 'admin'
+
+  if (!isCustomer && !isWorker && !isAdmin) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Booking not found.' } })
+  }
+
+  // Workers only see exact address and customer phone after accepting the request.
+  const canSeePrivateContact = isCustomer || isAdmin || (isWorker && WORKER_CONTACT_STATUSES.includes(booking.status))
+
+  res.json({
+    data: {
+      id: booking._id,
+      workerId: booking.workerId?._id,
+      customerId: booking.customerId?._id,
+      workerName: booking.workerId?.name || 'Professional',
+      customerName: booking.customerId?.name || 'Customer',
+      customerPhone: canSeePrivateContact ? (booking.customerId?.phone || '') : undefined,
+      address: canSeePrivateContact ? booking.address : undefined,
+      category: booking.categoryId?.name || 'Service',
+      feePKR: booking.feePKR,
+      scheduledAt: booking.scheduledAt,
+      issue: booking.issue,
+      status: booking.status,
+      slotHeld: booking.slotHeld,
+      overdue: booking.status === 'pending' && new Date(booking.scheduledAt).getTime() <= Date.now(),
+      history: (booking.history || []).map(entry => ({
+        status: entry.status,
+        actorName: entry.actorId?.name || 'User',
+        actorRole: entry.actorId?.role || '',
+        time: entry.time,
+      })),
+      createdAt: booking.createdAt,
+    },
+  })
+}
+
+export async function updateBookingStatus(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Booking not found.' } })
+  }
+
+  const action = typeof req.body?.action === 'string' ? req.body.action.trim() : ''
+  const rule = TRANSITIONS[action]
+  if (!rule) {
+    return res.status(400).json({ error: { code: 'INVALID_ACTION', message: 'Unsupported booking action.' } })
+  }
+
+  if (req.user.role !== rule.role) {
+    return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'You are not allowed to perform this action.' } })
+  }
+
+  const ownerFilter = rule.role === 'worker'
+    ? { workerId: req.user._id }
+    : { customerId: req.user._id }
+
+  if (action === 'accept') {
+    const profile = await WorkerProfile.findOne({ userId: req.user._id, approval: 'approved' }).select('_id').lean()
+    if (!profile) {
+      return res.status(403).json({
+        error: { code: 'WORKER_NOT_APPROVED', message: 'Only approved workers can accept bookings.' },
+      })
+    }
+  }
+
+  const now = new Date()
+  const condition = {
+    _id: req.params.id,
+    ...ownerFilter,
+    status: { $in: rule.from },
+  }
+
+  if (rule.requireBeforeStart) condition.scheduledAt = { $gt: now }
+  if (rule.requireStarted) condition.scheduledAt = { $lte: now }
+
+  const update = {
+    $set: {
+      status: rule.to,
+      ...(rule.releaseSlot ? { slotHeld: false } : {}),
+    },
+    $push: {
+      history: { status: rule.to, actorId: req.user._id, time: now },
+    },
+  }
+
+  // Atomic conditional update stops stale or duplicate actions from corrupting status/history.
+  const updated = await Booking.findOneAndUpdate(condition, update, { new: true })
+    .populate('workerId', 'name')
+    .populate('customerId', 'name')
+    .populate('categoryId', 'name')
+    .populate('history.actorId', 'name role')
+    .lean()
+
+  if (!updated) {
+    const exists = await Booking.findOne({ _id: req.params.id, ...ownerFilter }).select('status scheduledAt').lean()
+    if (!exists) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Booking not found.' } })
+    }
+    return res.status(409).json({
+      error: {
+        code: 'INVALID_TRANSITION',
+        message: 'This action is no longer valid for the booking status or scheduled time.',
+      },
+    })
+  }
+
+  res.json({
+    data: {
+      id: updated._id,
+      workerId: updated.workerId?._id,
+      customerId: updated.customerId?._id,
+      workerName: updated.workerId?.name || 'Professional',
+      customerName: updated.customerId?.name || 'Customer',
+      category: updated.categoryId?.name || 'Service',
+      feePKR: updated.feePKR,
+      scheduledAt: updated.scheduledAt,
+      issue: updated.issue,
+      status: updated.status,
+      slotHeld: updated.slotHeld,
+      overdue: updated.status === 'pending' && new Date(updated.scheduledAt).getTime() <= Date.now(),
+      history: (updated.history || []).map(entry => ({
+        status: entry.status,
+        actorName: entry.actorId?.name || 'User',
+        actorRole: entry.actorId?.role || '',
+        time: entry.time,
+      })),
+    },
   })
 }

@@ -1,4 +1,4 @@
-// Send booking creation and listing requests through the shared API client.
+// Send booking creation, listing, detail and status transition requests through the shared API client.
 import http from './http.js'
 
 export async function createBooking(payload) {
@@ -6,7 +6,20 @@ export async function createBooking(payload) {
   return response.data.data
 }
 
-export async function listBookings(signal) {
-  const response = await http.get('/bookings', { signal })
+export async function listBookings(paramsOrSignal, maybeSignal) {
+  const isSignal = paramsOrSignal && typeof paramsOrSignal.aborted === 'boolean'
+  const params = isSignal ? undefined : paramsOrSignal
+  const signal = isSignal ? paramsOrSignal : maybeSignal
+  const response = await http.get('/bookings', { params, signal })
+  return response.data.data
+}
+
+export async function getBooking(id, signal) {
+  const response = await http.get(`/bookings/${encodeURIComponent(id)}`, { signal })
+  return response.data.data
+}
+
+export async function updateBookingStatus(id, action) {
+  const response = await http.patch(`/bookings/${encodeURIComponent(id)}/status`, { action })
   return response.data.data
 }

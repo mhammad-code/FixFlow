@@ -431,11 +431,11 @@ The dates are targets. If feedback is pending, keep the section open and revise 
 
 ### Thursday, 24 December | Marketplace and booking lifecycle
 
-- [ ] **FF-201** Finish search, combined filters, sort, reset and empty results. Pass when a city, service and fee filter work together and survive refresh.
-- [ ] **FF-202** Finish worker profile editing and schedule controls. Pass when new availability changes the slot picker without deleting existing visits.
-- [ ] **FF-203** Finish booking validation and collision handling. Pass when two simultaneous requests for one slot produce one success and one conflict.
-- [ ] **FF-204** Build worker request actions, customer cancellation, history and timeline. Pass when each valid transition updates both dashboards after refresh and invalid actions fail through the API.
-- [ ] **FF-205** Complete customer and worker dashboards. Pass when counts and completed visit fees match the database.
+- [x] **FF-201** Finish search, combined filters, sort, reset and empty results. Pass when a city, service and fee filter work together and survive refresh.
+- [x] **FF-202** Finish worker profile editing and schedule controls. Pass when new availability changes the slot picker without deleting existing visits.
+- [x] **FF-203** Finish booking validation and collision handling. Pass when two simultaneous requests for one slot produce one success and one conflict.
+- [x] **FF-204** Build worker request actions, customer cancellation, history and timeline. Pass when each valid transition updates both dashboards after refresh and invalid actions fail through the API.
+- [x] **FF-205** Complete customer and worker dashboards. Pass when counts and completed visit fees match the database.
 
 **Exit check** Walk through one completed visit and a separate cancellation or rejection.
 

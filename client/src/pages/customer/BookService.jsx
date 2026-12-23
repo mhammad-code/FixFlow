@@ -40,6 +40,7 @@ export default function BookService() {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (busy) return
     if (!selectedSlot) {
       setError('Please select an available time slot.')
       return

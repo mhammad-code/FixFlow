@@ -21,3 +21,13 @@ export async function getWorkerSlots(id, date, signal) {
   })
   return response.data.data
 }
+
+export async function getOwnWorkerProfile(signal) {
+  const response = await http.get('/worker/profile', { signal })
+  return response.data.data
+}
+
+export async function updateWorkerProfile(payload) {
+  const response = await http.patch('/worker/profile', payload)
+  return response.data.data
+}

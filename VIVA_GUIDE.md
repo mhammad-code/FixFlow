@@ -251,3 +251,57 @@ Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/sr
 
 - **Why keep filters in the URL?** Refreshing the browser, clicking Back, or sharing a link keeps the exact search results without extra storage.
 - **Why escape search text before creating a `RegExp`?** So special characters like `(` or `.` cannot crash the regex or change the query unexpectedly.
+
+## FF-202 - Personal details, worker profile and schedule controls
+
+Open [Profile.jsx](client/src/pages/Profile.jsx) first. All signed-in users can edit their own name and phone; workers also manage their service profile, visit fee, availability toggle and working days.
+
+1. **Personal details:** Submitting the first form calls `updateMyProfile` in [userApi.js](client/src/api/userApi.js) (`PATCH /api/users/me`). [userRoutes.js](server/src/routes/userRoutes.js) runs `requireAuth`, and `updateProfile` in [userController.js](server/src/controllers/userController.js) updates only allowlisted `name` and `phone` fields on [User](server/src/models/User.js).
+2. **Worker profile & schedule:** For workers, `Profile()` calls `getOwnWorkerProfile` (`GET /api/worker/profile`) and `updateWorkerProfile` (`PATCH /api/worker/profile`) in [workerApi.js](client/src/api/workerApi.js). [app.js](server/src/app.js) protects both with `requireAuth` and `requireRole('worker')`.
+3. **Safety rules:** `updateWorkerProfile` in [workerController.js](server/src/controllers/workerController.js) validates category, fee, experience, working days (`0`–`6`) and boolean availability. Workers cannot edit `approval` directly; only a `rejected` worker sending `resubmit: true` resets approval to `pending`. Changing availability or weekdays never deletes existing [Booking](server/src/models/Booking.js) records.
+
+**Demo.** Sign in as a demo worker, open `/profile`, uncheck a working day (or toggle off **Available for new bookings**), save, and inspect that worker's slots in `/book/:workerId`. Existing bookings remain intact.
+
+- **Does turning off availability delete existing appointments?** No. It only prevents new bookings and hides future slots from customers.
+- **Can a worker approve themselves via `PATCH /api/worker/profile`?** No. The controller ignores any direct `approval` field and only allows a `rejected` worker to resubmit back to `pending`.
+
+## FF-203 - Booking validation and double-booking conflict handling
+
+Open [bookingController.js](server/src/controllers/bookingController.js) and [errorMiddleware.js](server/src/middleware/errorMiddleware.js) first.
+
+1. **Client guard:** `handleSubmit` in [BookService.jsx](client/src/pages/customer/BookService.jsx) returns early if `busy` is true, preventing accidental double clicks. On HTTP `409`, it clears the selected slot and refreshes [SlotPicker.jsx](client/src/components/common/SlotPicker.jsx).
+2. **Server guards:** `createBooking` rejects invalid IDs, self-bookings, past/off-hour/out-of-range slots, unavailable weekdays, and non-approved workers. It ignores client-sent `feePKR`, `status` or `slotHeld`.
+3. **Database guarantee:** The unique partial index on `(workerId, scheduledAt)` where `slotHeld: true` in [Booking.js](server/src/models/Booking.js) lets only one concurrent insert succeed. The second fails with MongoDB code `11000`.
+4. **Conflict response:** `handleError` in [errorMiddleware.js](server/src/middleware/errorMiddleware.js) checks `keyPattern`, `keyValue`, and the index name to return HTTP `409` with `code: 'SLOT_TAKEN'`.
+
+**Demo (verified on `fixflow_test`).** Running two simultaneous inserts for the same worker and future hour produced `fulfilled: 1, rejected: 1 (11000)` → HTTP `409 SLOT_TAKEN`, and releasing the slot (`slotHeld: false`) allowed rebooking the same hour.
+
+- **Why isn't checking `Booking.findOne()` before `Booking.create()` enough?** Two requests can both see no booking at the same millisecond and both insert. Only a database unique index guarantees one winner.
+- **Why use a partial index with `slotHeld: true`?** So cancelled and rejected visits remain in history while freeing that hour for another customer.
+
+## FF-204 - Booking lifecycle, cancellation, history and timeline
+
+Open [bookingController.js](server/src/controllers/bookingController.js) and [BookingDetails.jsx](client/src/pages/BookingDetails.jsx) first.
+
+1. **Actions:** [BookingCard.jsx](client/src/components/common/BookingCard.jsx) and [BookingDetails.jsx](client/src/pages/BookingDetails.jsx) show only the allowed buttons for the current role, status, and scheduled time (Accept/Reject for pending, Cancel for customer before start, Start for past-start accepted, Complete for in_progress).
+2. **Atomic updates:** Clicking an action calls `updateBookingStatus` (`PATCH /api/bookings/:id/status`). `updateBookingStatus` checks `TRANSITIONS[action]`, verifies ownership (`workerId` or `customerId`), and runs `Booking.findOneAndUpdate` with conditions on `_id`, owner, allowed `status`, and time. It appends `{ status, actorId, time }` to `history` in the **same atomic operation**.
+3. **Releasing slots:** Both `reject` and `cancel` set `slotHeld: false` in the same update, so that hour immediately becomes bookable again while preserving the cancelled/rejected record in history.
+4. **Privacy:** `getBooking` (`GET /api/bookings/:id`) returns `address` and `customerPhone` to the customer, admin, or assigned worker **only after** the booking is `accepted`, `in_progress`, or `completed`.
+
+**Demo.** Sign in as the customer and worker in separate windows. Accept a future pending request, or use the seeded past-start accepted plumbing visit to click **Start Job** → **Mark Completed**, then open `/bookings/:id` to inspect the timestamped **Status timeline**.
+
+- **What prevents a stale double click from jumping two statuses at once?** `findOneAndUpdate` matches the exact allowed current `status`; the second request finds no matching document and returns HTTP `409`.
+- **Can a worker start a future visit early?** No. The server requires `scheduledAt <= now` for `start`.
+
+## FF-205 - Customer and worker dashboards
+
+Open [CustomerDashboard.jsx](client/src/pages/customer/CustomerDashboard.jsx), [WorkerDashboard.jsx](client/src/pages/worker/WorkerDashboard.jsx) and [dashboardController.js](server/src/controllers/dashboardController.js).
+
+1. **Totals from MongoDB:** `getDashboard` (`GET /api/dashboard`) calls `getBookingSummary` using `Booking.aggregate()` grouped by `status`. It calculates exact counts across **all** matching bookings in MongoDB — not just the rows currently filtered on screen.
+2. **Completed visit fees:** For workers, `completedFeesPKR` sums the immutable `feePKR` snapshot from every booking whose status is `completed`.
+3. **Interactive dashboards:** Both dashboards support status filter tabs (`GET /api/bookings?status=...`) and automatically refresh counts + list after every booking action. Workers also get an inline **Available: ON/OFF** toggle (`PATCH /api/worker/profile`) and approval status badge.
+
+**Demo.** Open `/customer` and `/worker` after completing a visit and verify that the **Completed** count and **Completed visit fees** total match the database records.
+
+- **Why compute totals on the server with `$group`?** So dashboard numbers stay exact even when a user filters the list to one status or has more than 50 bookings.
+- **Why does `completedFeesPKR` sum `booking.feePKR` instead of `workerProfile.visitFeePKR`?** Because a worker may change their fee later, and completed totals must reflect the fee agreed for each visit.

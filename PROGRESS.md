@@ -149,3 +149,44 @@ The [roadmap](PROJECT_ROADMAP.md) records FF-101 as complete. Database checks re
 - Backend: Extended `listWorkers` in [workerController.js](server/src/controllers/workerController.js) to support `q`, `category`, `city`, `area`, `minRating`, `maxFee`, `sort` (`rating`, `fee_asc`, `fee_desc`), `page`, and `limit` with escaped regex matching and `$facet` pagination metadata (`meta`).
 - Frontend: Updated [workerApi.js](client/src/api/workerApi.js) (`getWorkers(params, signal)`). Added reusable [FilterBar.jsx](client/src/components/common/FilterBar.jsx) and [Services.jsx](client/src/pages/Services.jsx) backed by URL query parameters (`useSearchParams`), loading/empty/error/retry states and existing `WorkerCard`. Wired `/services` in [App.jsx](client/src/App.jsx) and added dual-theme styles in [index.css](client/src/index.css).
 - Checks pending: Owner walkthrough combining city, service and fee filters, sorting, refreshing the page and resetting filters.
+
+## FF-201 - Marked complete, 23 December 2026
+
+- Fixed search icon padding override and expanded search column on tablet/desktop in [FilterBar.jsx](client/src/components/common/FilterBar.jsx) and [index.css](client/src/index.css).
+- Committed and pushed through `a67467e` on GitHub (`main`). Marked FF-201 complete in [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+
+## FF-202 - Implemented, awaiting verification
+
+- Backend: Added [userController.js](server/src/controllers/userController.js) and [userRoutes.js](server/src/routes/userRoutes.js) for `PATCH /api/users/me`. Extended [workerController.js](server/src/controllers/workerController.js) with `getOwnWorkerProfile` (`GET /api/worker/profile`) and `updateWorkerProfile` (`PATCH /api/worker/profile`), mounted with `requireAuth` and `requireRole('worker')` in [app.js](server/src/app.js). Changing `available` or `availableWeekdays` never deletes existing bookings; rejected workers can explicitly pass `resubmit: true`.
+- Frontend: Added [userApi.js](client/src/api/userApi.js) (`getMyProfile`, `updateMyProfile`), extended [workerApi.js](client/src/api/workerApi.js), created [Profile.jsx](client/src/pages/Profile.jsx), wired `/profile` in [App.jsx](client/src/App.jsx) and added dual-theme form/schedule styles in [index.css](client/src/index.css).
+- Checks pending: Owner walkthrough updating a worker's working days and availability toggle, then checking the slot picker and confirming existing bookings stay intact.
+
+## FF-202 - Approved by owner, 23 December 2026
+
+- Owner verified `/profile` demo login and schedule controls work. Marked FF-202 complete in [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+
+## FF-203 - Verified and complete, 23 December 2026
+
+- Hardened [errorMiddleware.js](server/src/middleware/errorMiddleware.js) to handle `11000` duplicate errors across `keyPattern`, `keyValue` and index message fallback, returning `409 SLOT_TAKEN`.
+- Added self-booking guard in [bookingController.js](server/src/controllers/bookingController.js) and double-submit guard (`if (busy) return`) in [BookService.jsx](client/src/pages/customer/BookService.jsx).
+- Verified against isolated `fixflow_test` with `Promise.allSettled`: two simultaneous `Booking.create()` calls for the same worker and future hour produced **1 fulfilled, 1 rejected (`11000`)**. `handleError` mapped the error to HTTP `409 SLOT_TAKEN`. Releasing the slot (`slotHeld: false`) allowed rebooking the same hour cleanly. Removed temporary test docs afterward. `fixflow` and `fixflow_demo` were untouched.
+
+## FF-204 - Implemented, awaiting verification
+
+- Backend: Extended [bookingController.js](server/src/controllers/bookingController.js) and [bookingRoutes.js](server/src/routes/bookingRoutes.js) with `GET /api/bookings/:id` (`getBooking`) and `PATCH /api/bookings/:id/status` (`updateBookingStatus`), plus optional `?status=` filtering on `listBookings`. Enforced the full Section 7 state machine using atomic `Booking.findOneAndUpdate` matching actor, status, and scheduled time rules; `reject` and `cancel` release `slotHeld: false` in the same update. Exact address and customer phone are hidden from workers until accepted.
+- Frontend: Extended [bookingApi.js](client/src/api/bookingApi.js). Added reusable [StatusBadge.jsx](client/src/components/common/StatusBadge.jsx), [BookingCard.jsx](client/src/components/common/BookingCard.jsx), and [BookingDetails.jsx](client/src/pages/BookingDetails.jsx). Wired `/bookings/:id` and interactive booking lists on both `/customer` and `/worker` in [App.jsx](client/src/App.jsx). Added dual-theme styles in [index.css](client/src/index.css).
+- Checks pending: Owner walkthrough accepting, rejecting, starting/completing (using the seeded past-start accepted visit), cancelling, and refreshing both dashboards + `/bookings/:id`.
+
+## FF-204 - Approved by owner, 23 December 2026
+
+- Owner verified booking transitions, cancellation, history and timeline work. Marked FF-204 complete in [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
+
+## FF-205 - Implemented, awaiting verification
+
+- Backend: Extended `getDashboard` in [dashboardController.js](server/src/controllers/dashboardController.js) with `getBookingSummary` MongoDB aggregation returning status counts (`total`, `pending`, `accepted`, `in_progress`, `completed`, `rejected`, `cancelled`) for customers and workers, plus `completedFeesPKR` (sum of `feePKR` snapshots for `completed` visits) and `available` / `rejectionReason` for workers.
+- Frontend: Added [CustomerDashboard.jsx](client/src/pages/customer/CustomerDashboard.jsx) and [WorkerDashboard.jsx](client/src/pages/worker/WorkerDashboard.jsx) with stat cards, status filter tabs, Browse Services / Edit Profile links, worker availability toggle, and live `<BookingCard />` lists. Wired both in [App.jsx](client/src/App.jsx) and added dual-theme styles in [index.css](client/src/index.css).
+- Checks pending: Owner walkthrough confirming dashboard counts and completed visit fees match MongoDB records in both themes.
+
+## FF-205 - Approved by owner, 23 December 2026
+
+- Owner verified customer and worker dashboards work. Marked FF-205 complete in [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md). Committed and pushed through FF-205.
