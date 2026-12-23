@@ -31,3 +31,10 @@ export async function updateWorkerProfile(payload) {
   const response = await http.patch('/worker/profile', payload)
   return response.data.data
 }
+
+export async function uploadWorkerPhoto(photo) {
+  const response = await http.put('/worker/profile/photo', photo, {
+    headers: { 'Content-Type': photo.type },
+  })
+  return response.data.data
+}

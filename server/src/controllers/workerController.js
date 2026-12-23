@@ -1,10 +1,11 @@
 // Rank public worker profiles and expose approved details with free visit slots.
 import mongoose from 'mongoose'
-import WorkerProfile from '../models/WorkerProfile.js'
+import WorkerProfile, { missingWorkerProfileFields } from '../models/WorkerProfile.js'
 import User from '../models/User.js'
 import Category from '../models/Category.js'
 import Review from '../models/Review.js'
 import Booking from '../models/Booking.js'
+import { profilePhotoUrl } from './workerPhotoController.js'
 
 const PKT_OFFSET_MS = 5 * 60 * 60 * 1000
 const SAFE_IMAGE_RE = /^worker-[a-zA-Z0-9_-]+[.](jpg|jpeg|png|webp)$/
@@ -116,6 +117,7 @@ export async function listWorkers(req, res) {
       _id: 0, id: '$userId', name: '$account.name', profession: '$category.name',
       categorySlug: '$category.slug',
       sortName, experienceYears: 1, area: 1, city: 1, visitFeePKR: 1,
+      photoUpdatedAt: 1,
       imageKey: { $cond: [
         { $regexMatch: { input: { $ifNull: ['$imageKey', ''] }, regex: SAFE_IMAGE_RE } },
         '$imageKey',
@@ -151,7 +153,10 @@ export async function listWorkers(req, res) {
   const total = result?.total?.[0]?.count || 0
 
   res.json({
-    data: workers,
+    data: workers.map(({ photoUpdatedAt, ...worker }) => ({
+      ...worker,
+      photoUrl: profilePhotoUrl(`/api/workers/${worker.id}/photo`, photoUpdatedAt),
+    })),
     meta: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) },
   })
 }
@@ -195,6 +200,7 @@ export async function getWorker(req, res) {
       visitFeePKR: profile.visitFeePKR,
       availableWeekdays: profile.availableWeekdays || [],
       imageKey: safeImageKey(profile.imageKey),
+      photoUrl: profilePhotoUrl(`/api/workers/${userId}/photo`, profile.photoUpdatedAt),
       rating: stats ? stats.rating : null,
       reviewCount: stats ? stats.count : 0,
       reviews: reviews.map(item => ({
@@ -282,11 +288,12 @@ export async function getOwnWorkerProfile(req, res) {
       area: profile.area || '',
       bio: profile.bio || '',
       experienceYears: profile.experienceYears ?? 0,
-      visitFeePKR: profile.visitFeePKR ?? 0,
+      visitFeePKR: profile.visitFeePKR ?? null,
       availableWeekdays: profile.availableWeekdays || [],
       available: Boolean(profile.available),
       approval: profile.approval,
       rejectionReason: profile.rejectionReason || '',
+      photoUrl: profilePhotoUrl('/api/worker/profile/photo', profile.photoUpdatedAt),
     },
   })
 }
@@ -312,14 +319,14 @@ export async function updateWorkerProfile(req, res) {
 
   const updates = {}
 
-  if (categorySlug !== undefined && categorySlug !== '') {
+  if (categorySlug !== undefined) {
     const slug = typeof categorySlug === 'string' ? categorySlug.trim().toLowerCase() : ''
-    const category = await Category.findOne({ slug, active: true }).select('_id').lean()
+    const category = slug ? await Category.findOne({ slug, active: true }).select('_id').lean() : null
     if (!category) {
       return res.status(400).json({ error: { code: 'INVALID_CATEGORY', message: 'Choose an active service category.' } })
     }
     updates.categoryId = category._id
-  } else if (categoryId !== undefined && categoryId !== '') {
+  } else if (categoryId !== undefined) {
     if (!mongoose.isValidObjectId(categoryId)) {
       return res.status(400).json({ error: { code: 'INVALID_CATEGORY', message: 'Choose a valid service category.' } })
     }
@@ -363,7 +370,8 @@ export async function updateWorkerProfile(req, res) {
   }
 
   if (visitFeePKR !== undefined) {
-    const value = Number(visitFeePKR)
+    const isFee = typeof visitFeePKR === 'number' || (typeof visitFeePKR === 'string' && visitFeePKR.trim())
+    const value = isFee ? Number(visitFeePKR) : NaN
     if (!Number.isFinite(value) || value < 0 || value > 100000) {
       return res.status(400).json({ error: { code: 'INVALID_FEE', message: 'Visit fee must be between 0 and 100000 PKR.' } })
     }
@@ -389,6 +397,17 @@ export async function updateWorkerProfile(req, res) {
     updates.available = available
   }
 
+  // Check the resulting profile so a partial update cannot clear a required field.
+  const availabilityOnly = Object.keys(req.body || {}).length === 1 && updates.available !== undefined
+  if (!availabilityOnly) {
+    const missing = missingWorkerProfileFields({ ...existing.toObject(), ...updates })
+    if (missing.length) {
+      return res.status(400).json({
+        error: { code: 'INCOMPLETE_PROFILE', message: `Complete the required fields before saving: ${missing.join(', ')}.` },
+      })
+    }
+  }
+
   // Only rejected workers can explicitly resubmit back to pending. Never accept approval directly.
   if (resubmit === true && existing.approval === 'rejected') {
     updates.approval = 'pending'
@@ -411,11 +430,12 @@ export async function updateWorkerProfile(req, res) {
       area: updated.area || '',
       bio: updated.bio || '',
       experienceYears: updated.experienceYears ?? 0,
-      visitFeePKR: updated.visitFeePKR ?? 0,
+      visitFeePKR: updated.visitFeePKR ?? null,
       availableWeekdays: updated.availableWeekdays || [],
       available: Boolean(updated.available),
       approval: updated.approval,
       rejectionReason: updated.rejectionReason || '',
+      photoUrl: profilePhotoUrl('/api/worker/profile/photo', updated.photoUpdatedAt),
     },
   })
 }

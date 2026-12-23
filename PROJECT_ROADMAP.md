@@ -358,7 +358,7 @@ Use ObjectId references and timestamps. Use the worker's User ID as workerId thr
 |---|---|
 | users | name, normalized unique email, passwordHash, phone, role (customer, worker, admin), sessionVersion |
 | categories | unique slug, name, iconKey, active. Seed the six categories from section 2 |
-| workerProfiles | unique userId, categoryId, city, area, bio, experienceYears, visitFeePKR, imageKey, availableWeekdays, available, approval (pending, approved, rejected), rejectionReason |
+| workerProfiles | unique userId, categoryId, city, area, bio, experienceYears, visitFeePKR, imageKey, normalized photo and photoUpdatedAt, availableWeekdays, available, approval (pending, approved, rejected), rejectionReason |
 | bookings | customerId, workerId, categoryId, scheduledAt, address, issue, feePKR, status, history of status/actor/time, slotHeld |
 | reviews | unique bookingId, customerId, workerId, integer rating 1–5, plain-text comment |
 
@@ -398,6 +398,9 @@ Base path /api. Use JSON with a data field on success, optional pagination metad
 | GET /workers/:id | Approved profile with rating summary and paginated reviews |
 | GET /workers/:id/slots?date=YYYY-MM-DD | Return free start times for the chosen local date |
 | GET /worker/profile, PATCH /worker/profile | Own profile and availability. Exclude approval fields from writes |
+| GET /worker/profile/photo, PUT /worker/profile/photo | Worker only. Read or replace their own profile photo. Upload raw JPEG, PNG, or WebP up to 5 MB |
+| GET /workers/:id/photo | Serve the photo for a publicly visible worker |
+| GET /admin/workers/:id/photo | Admin only. View a photo while reviewing an application |
 | POST /bookings | Customer sends workerId, scheduledAt, address and issue. Revalidate slot, availability, approval and fee on the server |
 | GET /bookings | Scope results by session role. Support status, page and limit |
 | GET /bookings/:id | Participant or admin detail |
@@ -408,6 +411,8 @@ Base path /api. Use JSON with a data field on success, optional pagination metad
 | PATCH /admin/workers/:id/approval | Admin approves a complete profile or rejects with a reason |
 
 A rejected worker can edit and resubmit through PATCH /worker/profile with a resubmit flag. The server changes rejected to pending. Public profiles exclude pending and rejected applicants.
+
+Workers must upload a profile photo, choose a service category, enter a city, area and visit fee, and select at least one working day before saving work details, resubmitting or receiving approval. A blank fee differs from an explicitly entered zero. Standalone availability and personal-details updates remain separate. Existing listings and bookings stay intact.
 
 **Access checks.** Read the current user on protected requests, compare sessionVersion and verify role and ownership on the server. Increment sessionVersion on logout to invalidate prior cookies for that account. Use SameSite cookies, Secure in production, origin checks on mutations, validation, bounded pagination and rate limits on login and registration. Reject unexpected privileged fields. Never store auth tokens in localStorage. Avoid logging sensitive request bodies.
 

@@ -1,8 +1,10 @@
 // Sign in with email and password and preserve a selected worker's profile.
-import ThemeToggle from '../../components/common/ThemeToggle.jsx'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react'
+import Logo from '../../components/common/Logo.jsx'
+import ThemeToggle from '../../components/common/ThemeToggle.jsx'
+import AuthBackdrop from '../../components/common/AuthBackdrop.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { authMessage } from '../../api/authApi.js'
 
@@ -28,33 +30,90 @@ export default function Login() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center px-4 py-6 sm:py-10">
-      <section className="auth-panel w-full max-w-[480px] rounded-2xl border p-5 sm:p-9">
-        <p className="mb-6 border-b pb-5 text-xl font-bold tracking-tight">FixFlow<ThemeToggle /></p>
-        <form onSubmit={handleLogin}>
-          <h1 className="mb-6 text-[clamp(1.65rem,6vw,2.125rem)] font-bold leading-tight tracking-tight">Log in to FixFlow</h1>
-          <label htmlFor="email">Email address</label>
-          <input id="email" name="email" type="email" autoComplete="username" maxLength={254} required />
-          <label htmlFor="password">Password</label>
-          <div className="relative mb-6">
-            <input id="password" name="password" type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password" required />
-            <button type="button" className="absolute inset-y-0 right-0 grid w-12 place-items-center theme-muted"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              onClick={() => setShowPassword(!showPassword)}>
-              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-            </button>
+    <main className="auth-shell">
+      <AuthBackdrop />
+      <div className="auth-wrap">
+        <Link className="auth-back-link" to="/">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Back to home
+        </Link>
+
+        <section className="auth-panel" aria-labelledby="login-heading">
+          <header className="auth-card-top">
+            <Link className="auth-brand-link" to="/" aria-label="FixFlow home">
+              <Logo />
+            </Link>
+            <ThemeToggle />
+          </header>
+
+          <div className="auth-heading-group">
+            <h1 id="login-heading" className="auth-title">
+              Log in to <em>FixFlow.</em>
+            </h1>
+            <p className="auth-subtitle">
+              Manage your home service bookings, schedules, and reviews in one place.
+            </p>
           </div>
-          {error && <p className="mb-4 text-sm theme-alert" role="alert">{error}</p>}
-          <button className="auth-action" disabled={busy}>
-            {busy ? 'Logging in...' : 'Log in'} <ArrowRight size={19} aria-hidden="true" />
-          </button>
-        </form>
-        <p className="mt-6 text-center theme-muted">
-          New to FixFlow? <Link className="font-semibold theme-link hover:underline"
-            to={{ pathname: '/register', search: params.toString() }}>Create an account</Link>
-        </p>
-      </section>
+
+          <form className="auth-form" onSubmit={handleLogin}>
+            <div className="auth-field">
+              <label htmlFor="email">Email address</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                maxLength={254}
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+
+            <div className="auth-field">
+              <label htmlFor="password">Password</label>
+              <div className="auth-password-wrap">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-eye-btn"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button className="auth-action" type="submit" disabled={busy}>
+              <span>{busy ? 'Logging in...' : 'Log in'}</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            New to FixFlow?{' '}
+            <Link
+              className="theme-link"
+              to={{ pathname: '/register', search: params.toString() }}
+            >
+              Create an account
+            </Link>
+          </p>
+        </section>
+      </div>
     </main>
   )
 }

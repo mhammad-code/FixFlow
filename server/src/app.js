@@ -14,6 +14,7 @@ import authRoutes from './routes/authRoutes.js'
 import { requireAuth } from './middleware/authMiddleware.js'
 import { requireRole } from './middleware/roleMiddleware.js'
 import { getOwnWorkerProfile, updateWorkerProfile } from './controllers/workerController.js'
+import { getOwnWorkerPhoto, uploadWorkerPhoto } from './controllers/workerPhotoController.js'
 import { checkOrigin } from './middleware/validationMiddleware.js'
 import { handleError } from './middleware/errorMiddleware.js'
 
@@ -35,6 +36,9 @@ app.use('/api', checkOrigin, express.json({ limit: '16kb' }), cookieParser())
 app.use('/api/workers', workerRoutes)
 app.get('/api/worker/profile', requireAuth, requireRole('worker'), getOwnWorkerProfile)
 app.patch('/api/worker/profile', requireAuth, requireRole('worker'), updateWorkerProfile)
+app.get('/api/worker/profile/photo', requireAuth, requireRole('worker'), getOwnWorkerPhoto)
+app.put('/api/worker/profile/photo', requireAuth, requireRole('worker'),
+  express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb', inflate: false }), uploadWorkerPhoto)
 app.use('/api/users', userRoutes)
 app.use('/api/categories', categoryRoutes)
 app.use('/api/auth', authRoutes)

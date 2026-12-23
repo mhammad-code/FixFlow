@@ -1,6 +1,8 @@
-// Show shared FixFlow branding, navigation links, services and copyright below every page.
+// Show FixFlow branding and footer links suited to the current account role.
 import { Link } from 'react-router-dom'
 import Logo from './Logo.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
+import modernHomePhoto from '../../assets/images/modern-home-29120629.jpg'
 
 const quickLinks = [
   ['Home', '/'],
@@ -22,7 +24,36 @@ const serviceLinks = [
 const showPlaceholders = import.meta.env.DEV
 
 export default function Footer() {
+  const { user } = useAuth()
   const currentYear = new Date().getFullYear()
+  const isStaff = user?.role === 'admin' || user?.role === 'worker'
+  const isCustomer = user?.role === 'customer'
+  const visibleQuickLinks = isCustomer
+    ? quickLinks.filter(([, to]) => to !== '/#become-a-professional')
+    : quickLinks
+
+  if (isStaff) {
+    const isAdmin = user.role === 'admin'
+    const workspace = isAdmin ? 'Admin workspace' : 'Professional workspace'
+
+    return (
+      <footer className="site-footer site-footer-compact" aria-label={workspace}>
+        <div className="footer-workspace">
+          <div>
+            <h2>{workspace}</h2>
+            <p>{isAdmin ? 'Manage worker applications, bookings, and users.' : 'Manage visit requests, availability, and your service profile.'}</p>
+          </div>
+          <nav aria-label="Workspace footer links">
+            <Link to={`/${user.role}`}>{isAdmin ? 'Admin Dashboard' : 'Worker Dashboard'}</Link>
+            <Link to="/profile">Account Profile</Link>
+          </nav>
+          <div className="footer-bottom">
+            <p>&copy; {currentYear} FixFlow. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
+    )
+  }
 
   return (
     <footer className="site-footer" aria-label="Footer">
@@ -38,7 +69,7 @@ export default function Footer() {
           <nav className="footer-group" aria-label="Quick links">
             <h2>Quick Links</h2>
             <ul>
-              {quickLinks.map(([label, to]) => (
+              {visibleQuickLinks.map(([label, to]) => (
                 <li key={to}>
                   <Link to={to}>{label}</Link>
                 </li>
@@ -68,10 +99,19 @@ export default function Footer() {
             </div>
           )}
         </div>
+      </div>
 
-        <div className="footer-bottom">
-          <p>&copy; {currentYear} FixFlow. All rights reserved.</p>
-        </div>
+      <div className="footer-photo-band">
+        <img src={modernHomePhoto} alt="" width="2400" height="1601" loading="lazy" />
+        <div className="footer-photo-scrim" aria-hidden="true" />
+        <p className="footer-photo-name" aria-hidden="true">
+          <span>FIX</span><span className="footer-photo-flow">FLOW</span>
+        </p>
+      </div>
+
+      <div className="footer-bottom">
+        <p>&copy; {currentYear} FixFlow. All rights reserved.</p>
+        <p>Expert help, right at home.</p>
       </div>
     </footer>
   )

@@ -6,9 +6,11 @@ import PopularServices from '../components/home/PopularServices.jsx'
 import FeaturedProfessionals from '../components/home/FeaturedProfessionals.jsx'
 import HowItWorks from '../components/home/HowItWorks.jsx'
 import BecomeProfessional from '../components/home/BecomeProfessional.jsx'
+import { useSmoothScroll } from '../hooks/useSmoothScroll.js'
 
 export default function Home() {
   const location = useLocation()
+  useSmoothScroll()
 
   useEffect(() => {
     if (!['#how-it-works', '#become-a-professional'].includes(location.hash)) return

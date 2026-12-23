@@ -114,10 +114,12 @@ export default function BookingDetails() {
         <ArrowLeft size={16} aria-hidden="true" /> Back to Dashboard
       </Link>
 
-      <section className="detail-card">
+      <section className="detail-card booking-card-shell">
         <div className="booking-header">
           <div>
-            <h1>{booking.category} Visit</h1>
+            <h1 className="booking-title">
+              {booking.category} <em>Visit.</em>
+            </h1>
             <p className="theme-muted mt-1">
               Customer: <strong className="theme-text">{booking.customerName}</strong> &middot; Professional: <strong className="theme-text">{booking.workerName}</strong>
             </p>
@@ -157,7 +159,7 @@ export default function BookingDetails() {
           <p className="profile-bio">{booking.issue}</p>
         </div>
 
-        {actionError && <p className="theme-alert text-sm mt-4" role="alert">{actionError}</p>}
+        {actionError && <p className="auth-error mt-4" role="alert">{actionError}</p>}
 
         {actions.length > 0 && (
           <div className="booking-action-group mt-5">

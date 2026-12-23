@@ -7,6 +7,7 @@ import { getDashboard } from '../../api/dashboardApi.js'
 import { listBookings } from '../../api/bookingApi.js'
 import StatusBadge from '../../components/common/StatusBadge.jsx'
 import BookingCard from '../../components/common/BookingCard.jsx'
+import { WorkerAvatar } from '../../components/common/WorkerCard.jsx'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -114,8 +115,10 @@ export default function AdminDashboard() {
     <main className="dashboard-page">
       <header className="dashboard-header">
         <div>
-          <h1>Admin Dashboard</h1>
-          <p className="theme-muted">Signed in as {user?.name}. Manage worker approvals, users and bookings.</p>
+          <h1 className="dashboard-title">
+            Admin <em>Dashboard.</em>
+          </h1>
+          <p className="theme-muted mt-1">Signed in as {user?.name}. Manage worker approvals, users and bookings.</p>
         </div>
         <div className="filter-tabs" role="tablist" aria-label="Admin sections">
           {SECTIONS.map(item => (
@@ -138,23 +141,23 @@ export default function AdminDashboard() {
       </header>
 
       <section className="stat-grid" aria-label="Platform summary">
-        <article className="stat-card">
+        <article className="stat-card stat-tone-sky">
           <span>Total users</span>
           <strong>{summary?.users?.total ?? 0}</strong>
         </article>
-        <article className="stat-card">
+        <article className="stat-card stat-tone-butter">
           <span>Pending workers</span>
           <strong>{summary?.workers?.pending ?? 0}</strong>
         </article>
-        <article className="stat-card">
+        <article className="stat-card stat-tone-sage">
           <span>Approved workers</span>
           <strong>{summary?.workers?.approved ?? 0}</strong>
         </article>
-        <article className="stat-card">
+        <article className="stat-card stat-tone-orange">
           <span>Total bookings</span>
           <strong>{summary?.counts?.total ?? 0}</strong>
         </article>
-        <article className="stat-card stat-highlight">
+        <article className="stat-card stat-highlight stat-tone-orange">
           <span>Completed fees</span>
           <strong>PKR {(summary?.completedFeesPKR ?? 0).toLocaleString('en-PK')}</strong>
         </article>
@@ -184,7 +187,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {error && <p className="theme-alert text-sm mt-4" role="alert">{error}</p>}
+          {error && <p className="auth-error mt-4" role="alert">{error}</p>}
           {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading applications...</p>}
           {status === 'error' && (
             <button type="button" className="filter-reset mt-3" onClick={() => loadSectionData()}>Retry</button>
@@ -204,6 +207,7 @@ export default function AdminDashboard() {
                 return (
                   <li key={worker.id} className="booking-card">
                     <div className="booking-card-top">
+                      {worker.photoUrl && <WorkerAvatar name={worker.name} photoUrl={worker.photoUrl} />}
                       <div>
                         <strong>{worker.name}</strong>
                         <span className="theme-muted text-sm"> &middot; {worker.email}</span>
@@ -214,6 +218,7 @@ export default function AdminDashboard() {
                         </p>
                         <p className="theme-muted text-sm mt-1">
                           Days: {days} &middot; {worker.complete ? 'Profile complete' : 'Profile incomplete'}
+                          {!worker.photoUrl && ' · Photo missing'}
                         </p>
                         {worker.bio && <p className="text-sm mt-1">{worker.bio}</p>}
                         {worker.approval === 'rejected' && worker.rejectionReason && (
@@ -298,7 +303,7 @@ export default function AdminDashboard() {
       {section === 'bookings' && (
         <section className="detail-card">
           <h2>All bookings</h2>
-          {error && <p className="theme-alert text-sm mt-4" role="alert">{error}</p>}
+          {error && <p className="auth-error mt-4" role="alert">{error}</p>}
           {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading bookings...</p>}
           {status === 'ready' && bookings.length === 0 && (
             <p className="theme-muted mt-4">No bookings found yet.</p>
@@ -316,7 +321,7 @@ export default function AdminDashboard() {
       {section === 'users' && (
         <section className="detail-card">
           <h2>Users directory</h2>
-          {error && <p className="theme-alert text-sm mt-4" role="alert">{error}</p>}
+          {error && <p className="auth-error mt-4" role="alert">{error}</p>}
           {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading users...</p>}
           {status === 'ready' && users.length === 0 && (
             <p className="theme-muted mt-4">No users found.</p>

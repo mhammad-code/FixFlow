@@ -91,10 +91,12 @@ export default function BookService() {
         <ArrowLeft size={16} aria-hidden="true" /> Back to {worker.name}
       </Link>
 
-      <section className="detail-card">
+      <section className="detail-card booking-card-shell">
         <div className="booking-header">
           <div>
-            <h1>Book {worker.name}</h1>
+            <h1 className="booking-title">
+              Book <em>{worker.name}.</em>
+            </h1>
             <p className="theme-muted mt-1">
               {worker.profession} &middot; {[worker.area, worker.city].filter(Boolean).join(', ')}
             </p>
@@ -147,7 +149,7 @@ export default function BookService() {
             Payment is cash after service. Materials and extra work are agreed separately.
           </p>
 
-          {error && <p className="theme-alert text-sm" role="alert">{error}</p>}
+          {error && <p className="auth-error" role="alert">{error}</p>}
 
           <button className="auth-action booking-submit" type="submit" disabled={busy}>
             <CheckCircle2 size={18} aria-hidden="true" />

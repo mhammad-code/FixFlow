@@ -1,20 +1,13 @@
 // Let administrators review worker applications and approve or reject profiles.
 import mongoose from 'mongoose'
 import User from '../models/User.js'
-import WorkerProfile from '../models/WorkerProfile.js'
+import WorkerProfile, { missingWorkerProfileFields } from '../models/WorkerProfile.js'
+import { profilePhotoUrl } from './workerPhotoController.js'
 
 const ALLOWED_APPROVALS = ['pending', 'approved', 'rejected']
 
 function isProfileComplete(profile) {
-  return Boolean(
-    profile.categoryId &&
-    profile.city &&
-    profile.area &&
-    profile.visitFeePKR != null &&
-    profile.visitFeePKR >= 0 &&
-    Array.isArray(profile.availableWeekdays) &&
-    profile.availableWeekdays.length > 0
-  )
+  return missingWorkerProfileFields(profile).length === 0
 }
 
 export async function listAdminWorkers(req, res) {
@@ -48,6 +41,7 @@ export async function listAdminWorkers(req, res) {
         approval: profile.approval,
         rejectionReason: profile.rejectionReason || '',
         complete: isProfileComplete(profile),
+        photoUrl: profilePhotoUrl(`/api/admin/workers/${profile.userId._id}/photo`, profile.photoUpdatedAt),
         updatedAt: profile.updatedAt,
       })),
   })
@@ -76,7 +70,7 @@ export async function updateApproval(req, res) {
       return res.status(400).json({
         error: {
           code: 'INCOMPLETE_PROFILE',
-          message: 'Worker must set service category, city, area, visit fee and working days before approval.',
+          message: 'Worker must upload a profile photo and set their service category, city, area, visit fee and working days before approval.',
         },
       })
     }

@@ -221,3 +221,214 @@ The [roadmap](PROJECT_ROADMAP.md) records FF-101 as complete. Database checks re
   - **T10** second customer denied access to another customer's booking (`404`)
   - **T11** early review (`409`), completed review (`201`), duplicate review (`409`), and live rating aggregation (`rating: 5, reviewCount: 1`).
 - Also verified all server files pass `node --check` and `npm run build` succeeds cleanly.
+
+## UI-01 — Global Design System
+
+Implementation and basic browser checks are complete. Visual approval is pending. See the [15-phase tracker and previews](UI_REDESIGN.md).
+
+- Added Archivo Variable 5.3.1, GSAP 3.15.1 and Lenis 1.3.32 to the [client workspace](client/package.json) and [lockfile](package-lock.json). Verified the installed versions with npm.
+- [Shared CSS](client/src/index.css) now supplies the warm ink and cream palettes, accessible orange button labels, typography, spacing, radii, focus and motion variables. The existing logo and photographs remain unchanged. GSAP and Lenis are installed for later phases and are inactive. Native scrolling remains in place.
+- Checked both themes in Chromium at 1440, 768, 390 and 360 px against the local demo. Checked home, login, worker registration, filtered services, public worker profile, booking form and detail, account profiles, all three dashboards and the 404 screen. No horizontal page overflow, missing loaded images, page exceptions or unexpected console errors appeared. Guest session checks returned the expected 401.
+- Verified worker role preselection, keyboard theme switching, Cream persistence after reload, local font loading, different Archivo widths and the unchanged default root size. With reduced motion enabled, the hover duration resolved to zero. Inspected desktop and mobile homepage captures in both themes.
+- No business records were edited. Booking submissions, role changes, comprehensive backend testing and production verification were outside this visual check. UI-02 awaits explicit approval.
+
+## UI-02 — Navbar and Mobile Navigation
+
+UI-01 approved. [Navbar.jsx](client/src/components/common/Navbar.jsx) and [index.css](client/src/index.css) now provide a sticky pill header, SVG link strokes, an animated menu button and role-aware mobile shortcuts. A dedicated strip keeps the dock clear of scrolling content. The logo, hero, API and backend remain unchanged.
+
+- Captured [guest and customer previews](UI_REDESIGN.md) in Dark and Cream at 1440, 768 and 390 px. Also checked widths at 1024, 360 and 320 px in Chromium.
+- Checked Login, Sign Up, Services, both section anchors, all three dashboard destinations and mobile Profile links. Enter opened the menu and Escape restored focus. Verified the hover stroke, reduced-motion timing and saved Cream theme after reload.
+- Logout was left unsubmitted to preserve existing demo sessions. Physical device safe areas remain unverified. UI-02 awaits visual approval before UI-03.
+
+UI-02 refinement — Centered the main pill with equal grid tracks and widened Archivo to 88% (85% on smaller laptops). At 1440 px, both guest and customer layouts had 100 px outer margins. Checked spacing at 1024–1440 px, dock fit at 320–768 px and Escape at 390 px. Refreshed both themes' desktop previews. Earlier mobile and tablet captures predate this typography adjustment.
+
+## UI-03 — Hero Section and Marquee
+
+UI-02 approved. Replaced the stepped-mask split hero in [Hero.jsx](client/src/components/home/Hero.jsx) with a full-viewport photographic hero (`100svh` desktop, `calc(100dvh - var(--dock-space))` mobile/tablet), floating Navbar overlay on Home (`.app-shell:has(.hero-section) .site-header`), centered Archivo Variable heading (`EXPERT HELP,` / `RIGHT AT HOME.`), reference-inspired underlined **Book a Service** CTA with sliding arrow box, and a continuous horizontal marquee (`ELECTRICIAN • PLUMBER • AC REPAIR • CARPENTER • PAINTER • CLEANING`).
+
+- Added [useSmoothScroll.js](client/src/hooks/useSmoothScroll.js) using Lenis + `ScrollTrigger.update` (desktop only, skipped for reduced motion) and called it in [Home.jsx](client/src/pages/Home.jsx).
+- Preserved the existing local Faisalabad workshop photo (`aa-dil-faisalabad-2598290.jpg`), removed the stepped SVG clip-path mask, and tuned Dark and Warm Cream radial/linear scrims in [index.css](client/src/index.css).
+- GSAP animates image settle, line reveals, CTA fade-in, and the infinite marquee loop (reversing on scroll direction). Reduced motion disables entrance/marquee motion and wraps the service list statically.
+- Verified `npm run build` passes. Captured and inspected [UI-03 previews](UI_REDESIGN.md) in Chromium at 1440, 768, and 390 px in both Dark and Warm Cream modes, plus a 360 px overflow check. Zero horizontal overflow across all widths, `"Archivo Variable"` confirmed loaded, photo loaded, 3 marquee tracks active. Adjusted mobile hero `min-height` to fill cleanly above the dock.
+- Backend, auth, routes, and H3–H7 remain untouched. UI-03 awaits visual approval before UI-04.
+
+## UI-04 — Popular Services
+
+UI-03 approved. Redesigned [PopularServices.jsx](client/src/components/home/PopularServices.jsx) and [ServiceCard.jsx](client/src/components/home/ServiceCard.jsx) with reference-inspired colorful framed photographic cards (`orange`, `sky`, `butter`, `sage`, `pink`, and derived `lavender`), `01`–`06` index pills, circular `↗` arrow badges, dark bottom scrims, and bold uppercase `Archivo Variable` labels.
+
+- Preserved all 6 local service photos (`service-*.jpg`), existing `object-position` / `brightness` tweaks, live MongoDB `GET /api/categories` data, and direct `/services?category=<slug>` links.
+- Added responsive editorial header (`POPULAR` / *`SERVICES`* + right-aligned eyebrow on desktop), 3×2 desktop / 2×3 tablet / 1-column mobile grid, subtle hover tilt + image zoom, and GSAP `ScrollTrigger` staggered reveal (`once: true`, skipped under `prefers-reduced-motion`).
+- Zero hardcoded colors outside `:root` tokens in [index.css](client/src/index.css).
+- Verified `npm run build` passes cleanly in **1.97s**. Captured and inspected [UI-04 previews](UI_REDESIGN.md) in Chromium against the live demo (`fixflow_demo`) at `1440`, `768`, and `390 px` in both Dark and Warm Cream modes, plus `360 px` overflow check: all 6 cards and images loaded, `firstCardHref: /services?category=electrical`, zero horizontal overflow.
+- Backend, auth, routes, and other sections remain untouched. Existing `README.md` painter watermark / rights note stays open for release QA. UI-04 awaits visual approval before UI-05.
+
+## UI-05 — Featured Professionals
+
+UI-04 approved. Upgraded [FeaturedProfessionals.jsx](client/src/components/home/FeaturedProfessionals.jsx) and `.worker-card` styles in [index.css](client/src/index.css) to match the editorial FixFlow design system (`FEATURED` / *`PROFESSIONALS`* heading, pill-shaped `VIEW ALL →` link, 2px borders, accented avatar rings, tabular PKR fees, pill `VIEW PROFILE ↗` buttons, and GSAP `ScrollTrigger` stagger reveal).
+
+- Removed duplicate legacy `.worker-footer` / `.worker-card` hover overrides in [index.css](client/src/index.css).
+- Preserved all real `GET /api/workers` data, `"New"` badge for unrated workers, portrait/initials fallback in [WorkerCard.jsx](client/src/components/common/WorkerCard.jsx), and `/workers/:id` links.
+- Verified `npm run build` passes cleanly in **1.29s**. Captured and inspected [UI-05 previews](UI_REDESIGN.md) in Chromium against `fixflow_demo` at `1440`, `768`, and `390 px` in both Dark and Warm Cream modes, plus `360 px` overflow check: 3 real worker cards loaded, zero horizontal overflow.
+- UI-05 awaits visual approval before UI-06.
+
+## UI-06 — How It Works
+
+UI-05 approved. Redesigned [HowItWorks.jsx](client/src/components/home/HowItWorks.jsx) and its styles in [index.css](client/src/index.css) with bold editorial step cards (`01`–`03`), top accent bars (`orange`, `sky`, `butter`), colored icon badges, oversized faded step numerals, uppercase `HOW IT` *`WORKS`* heading, and GSAP `ScrollTrigger` stagger reveal (`once: true`, disabled under `prefers-reduced-motion`).
+
+- Preserved `#how-it-works` anchor ID, `tabIndex={-1}`, and `scroll-margin-top: var(--header-space)` for clean navbar anchor jumps beneath the floating header.
+- Verified `npm run build` passes cleanly in **2.28s**. Captured and inspected [UI-06 previews](UI_REDESIGN.md) in Chromium against `fixflow_demo` at `1440`, `768`, and `390 px` in both Dark and Warm Cream modes, plus `360 px` overflow check: zero horizontal overflow.
+- UI-06 refinement — Per owner feedback, restored the open horizontal/vertical dashed timeline instead of boxy cards, polished with circular accented icon rings (`orange`, `sky`, `butter`), `01`–`03` pill numbers, hover ring fill, and removed legacy `.how-step-marker svg { color: var(--brand); }` that hid the Search icon on the orange ring in Warm Cream. Rebuilt and refreshed previews.
+- UI-06 awaits visual approval before UI-07.
+
+## UI-07 — Become a Professional
+
+UI-06 approved. Upgraded [BecomeProfessional.jsx](client/src/components/home/BecomeProfessional.jsx) and `.professional-banner` styles in [index.css](client/src/index.css) with the `FOR PROFESSIONALS` pill badge, uppercase `Archivo Variable` heading (`TURN YOUR SKILLS / INTO EARNINGS.`), subtle corner radial orange tint, 2px borders (crisp ink in Warm Cream), pill **Join as a Professional →** CTA with arrow nudge on hover, and GSAP `ScrollTrigger` reveal (`once: true`, disabled under `prefers-reduced-motion`).
+
+- Preserved `#become-a-professional` anchor ID, `tabIndex={-1}`, and exact role behavior: guest → `/register?role=worker`, worker → `/worker`, customer/admin → separate-account guidance note.
+- Verified `npm run build` passes cleanly in **4.36s**. Captured [UI-07 previews](UI_REDESIGN.md) in Chromium against `fixflow_demo`: `ctaHref: /register?role=worker`, zero horizontal overflow at `1440`, `768`, `390`, and `360 px`.
+- Owner explicitly approved UI-07 on 23 December 2026. UI-08 — Footer is now the active task.
+
+## UI-08 — Footer
+
+- Refined the shared [Footer.jsx](client/src/components/common/Footer.jsx) and footer styles in [index.css](client/src/index.css) within the existing Dark and Warm Cream visual system.
+- Preserve the existing `AppShell` placement, logo, tagline, quick links, six service slugs, production/dev contact placeholder behavior, dynamic copyright year, and reduced-motion rules.
+- No route, API, authentication or database changes are planned.
+- Verified `npm run build` passes after the CSS refinement.
+- Captured Dark and Warm Cream footer previews at `1440`, `768`, `390`, and `360 px`. Verified the live 360 px layout reports `innerWidth: 360`, `documentScrollWidth: 360`, `shellScrollWidth: 360`, and `footerWidth: 360`.
+- UI-08 awaits visual approval before UI-09.
+
+## Hero CTA arrow box removed
+
+- Removed the orange arrow box beside **Book a Service** in [Hero.jsx](client/src/components/home/Hero.jsx) and removed its unused hover/track styles from [index.css](client/src/index.css).
+- Preserved the underlined text link, `/services` route, GSAP text entrance, focus state and reduced-motion behavior.
+
+## Footer photo band and orange auth backdrop
+
+- Redesigned [Footer.jsx](client/src/components/common/Footer.jsx) with the top link groups, a full-width local project-photo band, a giant `FIXFLOW` wordmark, and a compact copyright row. The photo uses the existing Faisalabad workshop asset.
+- Changed the moving wordmark in [AuthBackdrop.jsx](client/src/components/common/AuthBackdrop.jsx) and [index.css](client/src/index.css) to use the existing orange tomato brand token in both themes.
+
+## Footer wordmark refinement
+
+- Split the footer [FIXFLOW wordmark](client/src/components/common/Footer.jsx) into white `FIX` and tomato-orange `FLOW`.
+- Removed the "Local service professionals, right at home." footer photo pill.
+
+## UI-09 — Login and Registration Pages
+
+UI-08 approved by owner (`next`). Redesigned [Login.jsx](client/src/pages/auth/Login.jsx), [Register.jsx](client/src/pages/auth/Register.jsx), and `.auth-*` styles in [index.css](client/src/index.css) to match the approved Dark and Warm Cream editorial design system.
+
+- Preserved standalone auth layouts, `useAuth()`, `useSearchParams()`, `handleLogin`, `handleRegister`, validation, `role="alert"` error banners, password visibility toggle, `?role=worker` preselection, and preserved query params across `/login` ↔ `/register`.
+- Added `.auth-shell` with subtle radial orange glow, **Back to home** link, real `<Logo />` + `<ThemeToggle />` card header (scoped `.auth-panel .theme-toggle` border/fill so the approved `UI-02` navbar toggle stays unchanged), uppercase condensed `Archivo Variable` headings with italic orange emphasis, 2px borders (crisp ink in Cream mode), styled role selector cards (`Customer` / `Worker`), and pill CTA buttons with hover arrow nudge (disabled under `prefers-reduced-motion`). *(Removed `MEMBER ACCESS` / `JOIN FIXFLOW` eyebrow pills per owner feedback.)*
+- Zero hardcoded colors outside `:root` tokens in `index.css`.
+- Verified `npm.cmd run build` passes cleanly in **4.45s**.
+- Captured and inspected [UI-09 previews](UI_REDESIGN.md) via headless Chrome CDP against the built `client/dist` bundle at `1440`, `768`, and `390 px` in Dark and Warm Cream modes: `archivoLoaded: true` on all captures, `roleWorkerChecked: true` on `/register?role=worker`, and **zero horizontal overflow** at `1440`, `768`, `390`, and `360 px` (`scrollWidth <= innerWidth`).
+- No backend, route, API, or database changes. UI-09 awaits visual approval before UI-10.
+
+## Hero Marquee Removal & UI-10 — Service Directory and Worker Profiles
+
+UI-09 approved by owner (`yes`). Google login deferred for now so email/password remains offline-safe for the viva.
+
+- **Hero marquee removed:** Removed `.hero-marquee` markup and unused `ScrollTrigger` marquee loop from [Hero.jsx](client/src/components/home/Hero.jsx) and unused `.hero-marquee*` CSS from [index.css](client/src/index.css). Reduced `.hero-section` bottom padding for balanced framing. Captured updated [Dark](docs/screenshots/ui03-hero-nomarquee-dark-1440.png) and [Cream](docs/screenshots/ui03-hero-nomarquee-cream-1440.png) previews (`hasMarquee: false`).
+- **UI-10 implemented:** Redesigned [Services.jsx](client/src/pages/Services.jsx) (`FIND A PROFESSIONAL.` heading, pill result count badge) and [WorkerProfile.jsx](client/src/pages/WorkerProfile.jsx) (Back to Services link, accented avatar ring, uppercase condensed name, location/schedule chips, 2px-bordered booking box with tabular PKR fee & pill CTA, polished About/Reviews cards). Updated `.services-*`, `.filter-*`, `.detail-*`, and `.profile-*` styles in [index.css](client/src/index.css) using CSS variables only.
+- Verified `npm.cmd run build` passes cleanly in **3.41s**.
+- Captured and inspected [UI-10 previews](UI_REDESIGN.md) via headless Chrome CDP against the built `client/dist` bundle (using preview API responses matching `workerController.js` shape for `/services` and `/workers/:id`) at `1440`, `768`, and `390 px` in Dark and Warm Cream modes: zero horizontal overflow across `1440`, `768`, `390`, and `360 px` (`scrollWidth <= innerWidth`).
+- Backend, routes, auth, and API contracts unchanged. UI-10 awaits explicit visual approval before UI-11.
+
+## UI-11 — Booking Pages
+
+UI-10 approved by owner (`next booking`). Redesigned [BookService.jsx](client/src/pages/customer/BookService.jsx), [BookingDetails.jsx](client/src/pages/BookingDetails.jsx), and shared `.booking-*` / `.slot-*` / `.status-badge` styles in [index.css](client/src/index.css) using CSS variables only.
+
+- **Book Service (`/book/:workerId`):** Added uppercase `Archivo Variable` heading (`BOOK {worker.name}.`), subtle corner radial tint, 2px-bordered visit fee pill with tabular PKR amount, uppercase slot/field labels, pill hourly slot buttons, focus glow, and `.auth-error` alert styling.
+- **Booking Details (`/bookings/:id`):** Added `{category} Visit.` heading, uppercase pill status badges, pill action buttons (`booking-btn-primary` / `booking-btn-secondary`), dashed vertical timeline connector, and 2px-bordered shared `.booking-card` styling (reused by dashboards).
+- Verified `npm.cmd run build` passes cleanly in **4.59s**.
+- Captured and inspected [UI-11 previews](UI_REDESIGN.md) via headless Chrome CDP against `client/dist` (using preview API responses matching exact controller shapes) at `1440`, `768`, and `390 px` in Dark and Warm Cream modes: zero horizontal overflow across `1440`, `768`, `390`, and `360 px` (`scrollWidth <= innerWidth`).
+- Backend, validation, `409 SLOT_TAKEN` conflict handling, state transitions, and privacy-aware contact checks remain untouched. UI-11 awaits explicit visual approval before UI-12.
+
+## Orange Ribbon Page Transition
+
+- Added [PageTransition.jsx](client/src/components/common/PageTransition.jsx) and mounted it once inside `<BrowserRouter>` in [App.jsx](client/src/App.jsx). Added scoped `.page-wipe` styles in [index.css](client/src/index.css) using `var(--brand)` only (no hardcoded colors).
+- Plays a GSAP SVG ribbon wipe on initial site load (`~0.72s`) and on `pathname` route changes (`~0.58s` total), ignores hash/query-only updates so filtering stays instant, uses `pointer-events: none` + `aria-hidden="true"`, and disables completely under `prefers-reduced-motion: reduce`.
+- Backend, routes, auth, and permissions are unchanged. Verified `npm.cmd run build` passes cleanly in **2.69s**.
+
+## UI-12 — Customer Dashboard
+
+UI-11 and the orange ribbon page transition approved by owner (`yes make it next`). Redesigned [CustomerDashboard.jsx](client/src/pages/customer/CustomerDashboard.jsx) and shared `.dashboard-*` / `.stat-*` / `.filter-tab*` styles in [index.css](client/src/index.css) using CSS variables only.
+
+- Added uppercase condensed `CUSTOMER DASHBOARD.` heading with italic orange emphasis, 2px-bordered stat cards with colored top accent strips (`orange`, `butter`, `sky`, `sage`), uppercase pill filter tabs, and `.auth-error` alert styling.
+- Preserved all API loading (`GET /api/dashboard`, `GET /api/bookings`), status filtering, `restoreSession` guard, and `<BookingCard />` actions.
+- Verified `npm.cmd run build` passes cleanly in **2.57s**.
+- Captured and inspected [UI-12 previews](UI_REDESIGN.md) via headless Chrome CDP against `client/dist` at `1440`, `768`, and `390 px` in Dark and Warm Cream modes: zero horizontal overflow across `1440`, `768`, `390`, and `360 px` (`scrollWidth <= innerWidth`).
+- UI-12 awaits explicit visual approval before UI-13.
+
+## UI-13 — Worker Dashboard
+
+UI-12 approved by owner (`yes`). Updated [WorkerDashboard.jsx](client/src/pages/worker/WorkerDashboard.jsx) to reuse the shared `UI-12` editorial dashboard system and added a mobile full-width rule for `.stat-card.stat-highlight` in [index.css](client/src/index.css) so the **Completed visit fees** card spans cleanly across both columns on phones.
+
+- Preserved approval badges/notices, availability toggle (`PATCH /api/worker/profile`), Edit Profile link, status filter tabs, and `<BookingCard />` actions.
+- Verified `npm.cmd run build` passes cleanly in **1.53s**.
+- Captured and inspected [UI-13 previews](UI_REDESIGN.md) via headless Chrome CDP at `1440`, `768`, and `390 px` in Dark and Warm Cream modes: zero horizontal overflow across `1440`, `768`, `390`, and `360 px` (`scrollWidth <= innerWidth`).
+- UI-13 awaits explicit visual approval before UI-14.
+
+## Auth Moving Wordmark Backdrop
+
+- Added [AuthBackdrop.jsx](client/src/components/common/AuthBackdrop.jsx) and placed it inside `<main className="auth-shell">` in both [Login.jsx](client/src/pages/auth/Login.jsx) and [Register.jsx](client/src/pages/auth/Register.jsx) without changing the cards, inputs, spacing, or form logic.
+- Added pure-CSS `.auth-backdrop*` rules and `auth-backdrop-drift` keyframes in [index.css](client/src/index.css) using CSS variables only (`color-mix()` on `--text` / `--ink`), `pointer-events: none`, `aria-hidden="true"`, and `prefers-reduced-motion: reduce` support.
+- Verified `npm.cmd run build` passes cleanly in **1.35s**.
+
+## UI-14 — Admin Dashboard
+
+UI-13 and the moving `FIXFLOW` auth backdrop approved by owner (`next`). Updated [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) to match the shared editorial dashboard system and polished `.admin-reject-form` in [index.css](client/src/index.css) using CSS variables only.
+
+- Applied uppercase condensed `ADMIN DASHBOARD.` heading with italic orange emphasis, colored top accent strips on all 5 platform stat cards (`sky`, `butter`, `sage`, `orange`, highlighted `orange` Completed fees), and `.auth-error` alerts across all three admin tabs.
+- Polished `.admin-reject-form` labels (uppercase `Archivo Variable`) and inputs (`--canvas` fill, orange focus ring).
+- Preserved all admin routes, approval/rejection workflows, user directory, and bookings list.
+- Verified `npm.cmd run build` passes cleanly in **2.68s**.
+- Captured and inspected [UI-14 previews](UI_REDESIGN.md) via headless Chrome CDP at `1440`, `768`, and `390 px` in Dark and Warm Cream modes: zero horizontal overflow across `1440`, `768`, `390`, and `360 px` (`scrollWidth <= innerWidth`).
+- UI-14 awaits explicit visual approval before UI-15.
+
+## Role-Aware Workspace Navigation (Admin & Worker)
+
+- Updated [Navbar.jsx](client/src/components/common/Navbar.jsx) so signed-in `admin` and `worker` accounts see a focused workspace navbar (`Dashboard`, `Profile`, `ThemeToggle`, `Logout`, Logo linked to `/{role}`, and matching mobile dock) instead of customer/marketing links (`Home`, `Services`, `How It Works`, `Become a Professional`).
+- Updated [Footer.jsx](client/src/components/common/Footer.jsx) and added `.site-footer-compact` in [index.css](client/src/index.css) so `admin` and `worker` see a clean compact workspace footer instead of customer service booking links. Signed-in `customer` accounts now also hide the recruitment `Become a Professional` link from both `Navbar` and `Footer`, keeping `Home`, `Services`, `How It Works`, `Dashboard`, `Profile`, and `Logout`. Guests keep the full public site navigation and footer.
+- Verified `npm.cmd run build` passes cleanly in **2.45s**.
+
+## UI-15 — Remaining Pages and Visual Consistency
+
+UI-14 and role-aware navigation approved by owner (`yes next]`). Completed the final redesign phase across [Profile.jsx](client/src/pages/Profile.jsx), [NotFound.jsx](client/src/pages/NotFound.jsx), and [index.css](client/src/index.css) using CSS variables only.
+
+- **Profile (`/profile`):** Editorial `ACCOUNT PROFILE.` heading, shared `<StatusBadge />` for worker approval status, `.auth-error` alerts, polished `--canvas` select inputs with orange focus rings, and single-line `.profile-button-row .booking-submit` (`Save profile & schedule`).
+- **404 (`*`):** Centered editorial card with oversized condensed `404`, `PAGE NOT FOUND.` heading, subtle orange radial top tint, and role-aware back button (`Back to Dashboard` for `admin`/`worker`, `Back to Home` for guests/customers).
+- Verified `npm.cmd run build` passes cleanly in **1.35s**.
+- Captured and inspected [UI-15 previews](UI_REDESIGN.md) via headless Chrome CDP at `1440`, `390`, and `360 px` in Dark and Warm Cream modes: zero horizontal overflow (`scrollWidth <= innerWidth`).
+- All 15 redesign phases (`UI-01`–`UI-15`) are now implemented. UI-15 awaits final visual approval before `FF-402`–`FF-405` QA / release prep.
+
+## Footer Banner Gradient & Logout Redirect
+
+- Upgraded `.footer-photo-scrim` in [index.css](client/src/index.css) with a layered multi-stop gradient (top fade from `--canvas`, deep bottom ink vignette, and warm orange radial glow behind `FLOW`) plus stronger depth shadow on `.footer-photo-name` for both Dark and Warm Cream modes.
+- Updated `logout()` in [AuthContext.jsx](client/src/context/AuthContext.jsx) with a `justLoggedOut` flag and added `UnauthRedirect` in [App.jsx](client/src/App.jsx) (because React Router v7 runs `navigate()` inside a transition, which `setUser(null)` otherwise outran).
+- Verified `npm.cmd run build` passes cleanly in **1.39s** and confirmed via headless Chrome clicking **Logout** on `/customer`, `/worker`, and `/admin` that all three redirect straight to `/` (`hasHero: true`).
+## UI-15 footer refinement
+
+- Updated Footer.jsx and index.css. Worker and admin footers now have workspace-specific copy and direct links to the dashboard and account profile. The public footer uses the existing photo, a warmer gradient and ink-black FIX beside orange FLOW.
+- The client build passed with a bundle-size warning. Chromium checks covered both themes at 1440, 768, 390 and 360 px. The public footer passed image, lettering and layout checks. Worker and admin links, keyboard focus and layout passed with API fixtures after demo login failed. Live staff session verification remains open.
+- Captured desktop, tablet and mobile previews in UI_REDESIGN.md. UI-15 awaits visual approval before FF-402.
+- Follow-up: Removed the public photo footer's bottom fade. Kept a top-only fade and added a thin cream outline to the ink-black FIX lettering. Verified both themes in Chromium at 1440, 768, 390 and 360 px and refreshed the public footer previews. UI-15 approval remains pending.
+- Latest footer adjustment: Restored a softer, centered bottom gradient behind the black FIX and orange FLOW lettering. Checked wordmark fit and horizontal overflow in both themes at 1440, 768, 390 and 360 px and refreshed the public screenshots. UI-15 approval remains pending.
+- Modern photo refinement: Hero.jsx and Footer.jsx share the local DARKMODE CINEMA interior photograph. index.css sets separate crops and preserves the soft bottom fade behind the footer wordmark. Attribution is recorded in README.md. Build passed with the existing chunk-size warning. Chromium verified image loading, width fit and the hero CTA destination in both themes at 1440, 768, 390 and 360 px. Refreshed the hero and public footer previews in UI_REDESIGN.md. UI-15 approval remains pending.
+
+## Required worker profile photo
+
+- Added the upload and preview to Profile.jsx with an API wrapper in workerApi.js. WorkerCard.jsx, WorkerProfile.jsx and AdminDashboard.jsx display the stored portrait where allowed.
+- Added authenticated upload and read routes, the WorkerProfile photo fields and approval checks. Sharp validates and normalizes JPEG, PNG and WebP uploads. Existing approved listings and standalone availability toggles still work.
+- Client build passed with the existing chunk-size warning. Targeted controller checks with model stubs passed for conversion, invalid input, missing-photo approval and resubmission, and photo visibility. Chromium fixtures passed the required-field, upload, preview and save flow in both themes at 1440, 768, 390 and 360 px. Screenshots are linked from UI_REDESIGN.md.
+- Live persistence and end-to-end approval with a real worker account remain pending. The final FF-401 matrix will need a photo fixture when testing worker approval. UI-15 remains open for owner review.
+
+## Worker profile required fields
+
+- Profile.jsx marks all six work-profile requirements and lists missing items on save and resubmit. WorkerProfile.js shares the completeness checks between workerController.js and adminController.js. Standalone availability and personal details remain separate.
+- Client build passed with a chunk-size warning. Server controller stubs verified each missing field, invalid edits, explicit zero fee, successful resubmission and independent availability. Browser fixtures verified the missing-fields message, first-field focus, successful save and resubmit, and both themes at 1440, 768, 390 and 360 px.
+- Live persistence remains pending. UI-15 awaits owner review.
+
+## UI-15 worker profile scroll fix
+
+- AppShell.jsx resets the desktop window and mobile scroll container on forward path changes. Same-page filters, homepage hash targets and history navigation bypass the reset.
+- Browser fixtures verified that the profile opens at scroll position zero from a scrolled homepage and How It Works still scrolls to its section at 1440, 768, 390 and 360 px. Client build passed with the chunk-size warning. UI-15 still awaits approval.

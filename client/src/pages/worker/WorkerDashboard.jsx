@@ -77,10 +77,12 @@ export default function WorkerDashboard() {
       <header className="dashboard-header">
         <div>
           <div className="dashboard-title-row">
-            <h1>Worker Dashboard</h1>
+            <h1 className="dashboard-title">
+              Worker <em>Dashboard.</em>
+            </h1>
             {summary && <StatusBadge status={summary.approval} />}
           </div>
-          <p className="theme-muted">
+          <p className="theme-muted mt-1">
             {summary ? `Signed in as ${summary.name}.` : 'Manage your schedule and service requests.'}
           </p>
         </div>
@@ -117,23 +119,23 @@ export default function WorkerDashboard() {
       )}
 
       <section className="stat-grid" aria-label="Worker summary">
-        <article className="stat-card">
+        <article className="stat-card stat-tone-butter">
           <span>Pending requests</span>
           <strong>{counts.pending ?? 0}</strong>
         </article>
-        <article className="stat-card">
+        <article className="stat-card stat-tone-sky">
           <span>Accepted</span>
           <strong>{counts.accepted ?? 0}</strong>
         </article>
-        <article className="stat-card">
+        <article className="stat-card stat-tone-orange">
           <span>In progress</span>
           <strong>{counts.in_progress ?? 0}</strong>
         </article>
-        <article className="stat-card">
+        <article className="stat-card stat-tone-sage">
           <span>Completed</span>
           <strong>{counts.completed ?? 0}</strong>
         </article>
-        <article className="stat-card stat-highlight">
+        <article className="stat-card stat-highlight stat-tone-orange">
           <span>Completed visit fees</span>
           <strong>PKR {(summary?.completedFeesPKR ?? 0).toLocaleString('en-PK')}</strong>
         </article>
@@ -158,7 +160,7 @@ export default function WorkerDashboard() {
           </div>
         </div>
 
-        {error && <p className="theme-alert mt-4" role="alert">{error}</p>}
+        {error && <p className="auth-error mt-4" role="alert">{error}</p>}
         {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading bookings...</p>}
         {status === 'error' && (
           <button type="button" className="filter-reset mt-3" onClick={() => loadData()}>Retry</button>

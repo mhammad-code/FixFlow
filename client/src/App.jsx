@@ -2,6 +2,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 import AppShell from './components/common/AppShell.jsx'
+import PageTransition from './components/common/PageTransition.jsx'
 import Home from './pages/Home.jsx'
 import Services from './pages/Services.jsx'
 import WorkerProfile from './pages/WorkerProfile.jsx'
@@ -26,26 +27,31 @@ function GuestRoute({ children }) {
   return <Navigate to={'/' + user.role} replace />
 }
 
+function UnauthRedirect() {
+  const { justLoggedOut } = useAuth()
+  return <Navigate to={justLoggedOut ? '/' : '/login'} replace />
+}
+
 function ProtectedProfile() {
   const { user } = useAuth()
-  return user ? <Profile /> : <Navigate to="/login" replace />
+  return user ? <Profile /> : <UnauthRedirect />
 }
 
 function ProtectedCustomer({ children }) {
   const { user } = useAuth()
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <UnauthRedirect />
   if (user.role !== 'customer') return <Navigate to={'/' + user.role} replace />
   return children
 }
 
 function ProtectedBookingDetails() {
   const { user } = useAuth()
-  return user ? <BookingDetails /> : <Navigate to="/login" replace />
+  return user ? <BookingDetails /> : <UnauthRedirect />
 }
 
 function ProtectedDashboard({ role }) {
   const { user } = useAuth()
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <UnauthRedirect />
   if (user.role !== role) return <Navigate to={'/' + user.role} replace />
   if (role === 'customer') return <CustomerDashboard />
   if (role === 'worker') return <WorkerDashboard />
@@ -55,6 +61,7 @@ function ProtectedDashboard({ role }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <PageTransition />
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />

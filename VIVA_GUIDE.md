@@ -110,7 +110,7 @@ Open [Navbar.jsx](client/src/components/common/Navbar.jsx) first. In [App.jsx](c
 - [useAuth](client/src/context/AuthContext.jsx) provides the restored user. Guests see Login and Sign Up. The dashboard link uses the stored account role. `ProtectedProfile` checks for a signed-in user. The server still checks private requests. Ordinary links change the URL without a database write.
 - `Navbar.handleLogout` calls `logout` in [AuthContext.jsx](client/src/context/AuthContext.jsx), then [logoutAccount](client/src/api/authApi.js). [POST /api/auth/logout](server/src/routes/authRoutes.js) uses [checkOrigin](server/src/middleware/validationMiddleware.js) and [requireAuth](server/src/middleware/authMiddleware.js). The [logout controller](server/src/controllers/authController.js) increments sessionVersion on [User](server/src/models/User.js) and clears the cookie. On failure the navbar shows an alert.
 
-**Demo.** Open [the demo homepage](http://127.0.0.1:5174/). On a narrow screen, focus the menu, press Enter, Tab and Escape. Use Login with a demo account and show the changed actions. Select Logout. The Services and Profile destinations are placeholders. How It Works opens H5. Become a Professional opens H6. H1 is approved.
+**Demo.** Open [the demo homepage](http://127.0.0.1:5174/). On a narrow screen, focus the menu, press Enter, Tab and Escape. Use Login with a demo account and show the changed actions. Services opens the directory and Profile opens account settings. How It Works opens H5. Become a Professional opens H6.
 
 - **Why use AppShell?** It renders navigation once while React Router swaps the page in the Outlet.
 - **Does hiding an action enforce permissions?** No. Express checks the authenticated account and role before returning protected dashboard data.
@@ -122,7 +122,7 @@ Open [Hero.jsx](client/src/components/home/Hero.jsx) at the `Hero` function. [Ho
 - The heading, description and single action are public. React Router's Link opens /services via [App.jsx](client/src/App.jsx). This click does not submit a booking or call an API. It needs no form validation, account or database write. The directory remains a placeholder.
 - [index.css](client/src/index.css) sizes the heading with clamp(). The SVG clipPath uses proportional coordinates and cubic curves for two smooth steps. The shorter hero and reduced top margin bring the two-line heading closer to the navbar. The image extends under the shorter paragraph. Below 768 px the photo stacks below the button with rounded corners. Only the button color transitions on hover when motion is allowed.
 - Hero() imports the local [Faisalabad workshop](client/src/assets/images/aa-dil-faisalabad-2598290.jpg) JPEG. The browser loads it from the app, so the demo needs no external photo service. CSS uses object-fit, scale and transform-origin to put both faces inside the stepped area. The phone layout uses a wider view. See the [photo credit](README.md).
-- [Global typography](client/src/index.css) uses locally installed Fontsource fonts. Plus Jakarta Sans 500 styles the hero and Popular Services headings. The em element uses its local italic face and the brand orange. Outfit 600 styles other headings and Outfit 500 is reserved for card titles. DM Sans covers body text and inputs at 400, labels and links at 500 and buttons at 600. The logo keeps Space Grotesk 700. The hero uses 24px and 32px gaps.
+- [Global typography](client/src/index.css) uses local Archivo Variable for headings and actions, including its italic face for the emphasized hero word. DM Sans covers body text and inputs. The logo keeps Space Grotesk 700. See the UI-01 walkthrough below.
 
 **Demo.** Open the [demo homepage](http://127.0.0.1:5174/), compare desktop and mobile layouts and click Book a Service. The URL should end in /services. The link check passed. Full HQA is pending.
 
@@ -343,3 +343,250 @@ Open [ReviewForm.jsx](client/src/components/common/ReviewForm.jsx) and [reviewCo
 ## FF-304 & FF-305 - 404 route and role-guarded routing
 
 Open [App.jsx](client/src/App.jsx) and [NotFound.jsx](client/src/pages/NotFound.jsx). Every screen is wrapped in `AppShell` (shared Navbar + ThemeToggle + Footer), unknown URLs show a clean 404 page, and protected routes enforce role checks on both React and Express.
+
+## UI-01 — Global Design System
+
+Open [index.css](client/src/index.css) first. The imports load fonts locally. The dark palette lives on `:root` and `:root[data-theme="cream"]` overrides the colors that change. UI elements use variables such as `--canvas`, `--text`, `--accent-text` and `--cta-text`. Orange buttons use ink labels in both themes.
+
+1. [index.html](client/index.html) selects the saved theme or system preference before CSS loads. [main.jsx](client/src/main.jsx) mounts `ThemeProvider` around `App`.
+2. [Navbar](client/src/components/common/Navbar.jsx) renders [ThemeToggle](client/src/components/common/ThemeToggle.jsx). It calls `useTheme()` and invokes [toggleTheme()](client/src/context/ThemeContext.jsx) on activation. React updates its state, the root theme attribute changes, and the preference is saved to local storage when available.
+3. [Home](client/src/pages/Home.jsx) renders [Hero](client/src/components/home/Hero.jsx). The hero uses Archivo at weight 700 and width 72%. Other headings use a wider 88% setting. The standard normal and italic files support weights 100–900 and widths 62–125%. Body text and inputs use DM Sans. [Logo](client/src/components/common/Logo.jsx) retains Space Grotesk.
+4. CSS `clamp()` scales headings and spacing within limits while keeping the browser's root font size. Reduced motion sets motion durations and stagger delays to zero. Existing transitions are enabled only when motion is allowed. GSAP and Lenis are installed but no animation loop or smooth scrolling starts in UI-01.
+
+**Permissions and data.** Guests and all account roles can switch themes. Only valid saved theme names are restored. This UI choice requires no API request or MongoDB write.
+
+**Demo.** Open the homepage, focus the theme button and press Enter. Reload to show persistence. Inspect the hero's computed font weight and stretch, then narrow the viewport. Enable reduced motion in browser tools and inspect `--motion-hover`. Compare the [saved previews](UI_REDESIGN.md).
+
+- **Why use a variable font?** A single face supports many weights and widths. We can condense the large heading without compressing form text.
+- **How do the same components support two themes?** Each component uses the same CSS variable names. The root theme attribute determines their values.
+
+## UI-02 — Navbar and Mobile Navigation
+
+Open [Navbar.jsx](client/src/components/common/Navbar.jsx) first. [AppShell](client/src/components/common/AppShell.jsx) keeps the header and dock available while [App](client/src/App.jsx) changes the page. The separate authentication pages retain their own layouts.
+
+1. `Navbar` calls [useAuth](client/src/context/AuthContext.jsx). The same shortcuts supply account links to the menu and dock. The signed-in user's role selects the dashboard. `ProtectedDashboard` checks the role in React and [requireAuth](server/src/middleware/authMiddleware.js) checks the database session on protected requests. Navigation grants no permissions.
+2. `handleNavigation` closes the menu and resets ordinary navigation to the top. [Home](client/src/pages/Home.jsx) focuses and scrolls to section anchors. `handleEscape` closes the menu and restores button focus. `handleLogout` follows the existing H1 logout flow.
+3. [index.css](client/src/index.css) draws the normalized SVG paths using stroke offsets. The reduced-motion setting removes the delay. Below 64rem the page scrolls above the dock, which hides while a form field has focus.
+
+**Demo.** Hover or Tab through the desktop links. Switch themes and reload. At 390 px open the menu and follow How It Works from Services. After login, compare the dock links with the guest shortcuts.
+
+- **Why use React Router links?** They keep real destinations and allow opening a link in another tab.
+- **How can one animation work for different link widths?** Each SVG path declares a length of one. Changing the offset reveals the whole curve regardless of label length.
+- **How does the main pill stay centered after login?** In [index.css](client/src/index.css), the navbar grid gives both outer columns equal space. The middle column fits the navigation text. Archivo uses 88% width, reduced to 85% on compact desktop screens.
+
+## UI-03 — Hero Section and Marquee
+
+Open [Hero.jsx](client/src/components/home/Hero.jsx) and [useSmoothScroll.js](client/src/hooks/useSmoothScroll.js) first. [Home.jsx](client/src/pages/Home.jsx) renders `Hero()` as the first section and calls `useSmoothScroll()` to enable Lenis smooth scrolling on desktop viewports.
+
+1. **Floating header overlay:** `.app-shell:has(.hero-section) .site-header` in [index.css](client/src/index.css) switches the shared Navbar to `position: fixed` only on the homepage so the full-bleed photo sits edge-to-edge behind the floating pills without shifting inner pages.
+2. **Hero composition:** Preserves the local Faisalabad workshop photograph (`aa-dil-faisalabad-2598290.jpg`) behind theme-aware radial/linear scrims (rich ink in Dark, warm cream in Cream). The centered `<h1>` uses local Archivo Variable uppercase (`700` weight, `72%` width) with italic orange emphasis on `HOME.`. The **Book a Service** React Router `<Link>` routes to `/services` with only the hand-drawn SVG underline; no separate orange arrow box.
+3. **GSAP:** Inside `useEffect`, `gsap.context()` runs the subtle photo settle (`1.09 → 1`) and staggered line/CTA reveal. Calling `ctx.revert()` cleans up every animation on unmount.
+4. **Lenis & Reduced Motion:** `useSmoothScroll` activates Lenis only on desktop (`>= 64rem`) when `prefers-reduced-motion` is not enabled, keeping native scrolling on mobile dock containers, forms, and dashboards. Under `prefers-reduced-motion: reduce`, GSAP animations are skipped and the marquee falls back to a static wrapped list.
+
+**Demo.** Open the homepage in Dark and Cream modes, reload to observe the heading/image entrance, hover **Book a Service** to see the underline respond, and verify on mobile (`390 px`) that the hero fills the viewport cleanly above the dock.
+
+- **Why use `gsap.context()` inside `useEffect`?** It scopes selectors to the hero element and reverts every tween and ScrollTrigger cleanly when React unmounts the component.
+- **Why enable Lenis only on `Home` and desktop widths?** Forms and dashboards feel best with native scrolling, and mobile uses `.app-shell` as its scroll container above the fixed bottom dock.
+
+## Footer photo band and auth backdrop
+
+Open [Footer.jsx](client/src/components/common/Footer.jsx) and [AuthBackdrop.jsx](client/src/components/common/AuthBackdrop.jsx).
+
+1. The footer keeps its live quick links and service links above a full-width [Faisalabad workshop](client/src/assets/images/aa-dil-faisalabad-2598290.jpg) photo band. It also adds a large `FIXFLOW` wordmark and a compact copyright row.
+2. The auth backdrop repeats the `FIXFLOW` wordmark behind Login and Register. [index.css](client/src/index.css) now mixes its moving text with `var(--brand)` for the tomato/orange color in Dark and Warm Cream modes.
+
+## UI-04 — Popular Services
+
+Open [PopularServices.jsx](client/src/components/home/PopularServices.jsx) and [ServiceCard.jsx](client/src/components/home/ServiceCard.jsx) first. [Home.jsx](client/src/pages/Home.jsx) renders `PopularServices()` immediately below the hero.
+
+1. **Live categories + local photos:** `loadServices()` calls `getCategories()` (`GET /api/categories`) through [categoryApi.js](client/src/api/categoryApi.js). `serviceMeta` defines the display order, local photograph, and frame color token (`orange`, `sky`, `butter`, `sage`, `pink`, `lavender`). Labels and availability still come from MongoDB.
+2. **Accessible links:** Each `ServiceCard` wraps the entire framed photo in a React Router `<Link to="/services?category=<slug>">`. Decorative image, scrim, index pill, and arrow icon are marked `alt=""` / `aria-hidden="true"` so screen readers announce just the service name.
+3. **Motion & theming:** A scoped `gsap.context()` runs a one-time `ScrollTrigger` stagger when the section scrolls into view (using `.app-shell` as scroller below `64rem`, skipped for `prefers-reduced-motion`). [index.css](client/src/index.css) uses existing palette tokens so Dark and Warm Cream modes share the same component with crisp ink borders in Cream.
+
+**Demo.** Scroll to **Popular Services** in both Dark and Cream modes, hover cards to see the subtle tilt, photo zoom, and arrow shift, then click **Plumber** to confirm `/services?category=plumbing` opens with filtered results.
+
+- **Why keep all six cards visible in a grid instead of hiding them inside a pinned scroll stack?** Every service stays one click away on both desktop and mobile, even when animations are turned off.
+- **How does each card get a different frame color without duplicating CSS?** Each card sets a single `--frame-bg` CSS variable via `.service-tone-*`, which powers both the outer frame and the `01`–`06` badge.
+
+## UI-05 — Featured Professionals
+
+Open [FeaturedProfessionals.jsx](client/src/components/home/FeaturedProfessionals.jsx) and [WorkerCard.jsx](client/src/components/common/WorkerCard.jsx) first. `FeaturedProfessionals()` calls `getWorkers()` (`GET /api/workers`), keeps the top 3 approved/available workers, and renders each with the shared `<WorkerCard />` (also reused by `/services`).
+
+1. **Reveal animation:** A scoped `gsap.context()` + `ScrollTrigger` fades and lifts the header and cards once on scroll (using `.app-shell` below `64rem`, skipped for `prefers-reduced-motion`).
+2. **Design parity:** [index.css](client/src/index.css) styles the uppercase `Archivo Variable` heading, pill `VIEW ALL →` link, 2px borders (crisp ink in Cream mode), avatar ring, and pill `VIEW PROFILE ↗` action using CSS variables only.
+
+**Demo.** Scroll to **Featured Professionals** in both themes, hover cards to see the lift and orange border accent, then click **View Profile** on any card to open `/workers/:id`.
+
+- **Why keep `WorkerCard.jsx` shared between Home and `/services`?** One component keeps styling, ratings (`"New"` for unrated workers), and PKR formatting consistent everywhere.
+- **How are ratings protected from fake values?** Real averages and review counts come from MongoDB `Review` records via the aggregation in `workerController.js`.
+
+## UI-06 — How It Works
+
+Open [HowItWorks.jsx](client/src/components/home/HowItWorks.jsx) first. It explains the three-step booking journey using an `<ol>` list and maps each step to a colored icon badge (`orange`, `sky`, `butter`) matching the approved FixFlow palette.
+
+1. **Anchor support:** The section keeps `id="how-it-works"` and `tabIndex={-1}` so clicking **How It Works** in [Navbar.jsx](client/src/components/common/Navbar.jsx) focuses and scrolls cleanly below the floating header (`scroll-margin-top: var(--header-space)`).
+2. **Motion:** A scoped `gsap.context()` + `ScrollTrigger` staggers the heading and step cards once when scrolled into view (skipped under `prefers-reduced-motion`). No API call or database access is needed.
+
+**Demo.** Click **How It Works** in the navbar from any page, check both Dark and Warm Cream modes, and resize to mobile (`390 px`) to confirm the cards stack cleanly.
+
+- **Why use `<ol>` instead of `<div>` for the steps?** An ordered list tells screen readers that the three steps follow a meaningful sequence.
+- **How do the colored top bars and icon badges stay DRY?** Each step card sets one `--step-accent` variable via `.how-tone-*`, which styles the bar, icon box, and hover border together.
+
+## UI-07 — Become a Professional
+
+Open [BecomeProfessional.jsx](client/src/components/home/BecomeProfessional.jsx) first. It keeps the `#become-a-professional` anchor and reads the signed-in user from `useAuth()`.
+
+1. **Role-aware action:** Guests see a pill link to `/register?role=worker`. Existing workers see **Go to Dashboard** (`/worker`). Signed-in customers and admins see a note explaining that working as a professional requires a separate account — their role is never changed silently.
+2. **Design & motion:** Styled in [index.css](client/src/index.css) with a subtle `color-mix()` corner glow, uppercase `Archivo Variable` heading, pill button with hover arrow nudge, and a scoped `ScrollTrigger` reveal (skipped under `prefers-reduced-motion`).
+
+**Demo.** Scroll to **Become a Professional** in both themes, click **Join as a Professional** as a guest, and confirm `/register?role=worker` preselects **Worker**.
+
+- **Does the URL `?role=worker` give special permissions?** No — it only preselects the radio button. The server still creates new workers as `pending` until an admin approves them.
+- **Why show a note instead of a button for signed-in customers?** So users understand they need a separate worker account instead of accidentally losing their customer account.
+
+## UI-08 — Footer
+
+Open [Footer.jsx](client/src/components/common/Footer.jsx) first. [AppShell.jsx](client/src/components/common/AppShell.jsx) renders it once below the React Router `<Outlet />`, so every shell page shares the same footer.
+
+1. The footer reuses [Logo.jsx](client/src/components/common/Logo.jsx), the shared Dark/Warm Cream CSS variables, the quick links, and the six `/services?category=<slug>` service links.
+2. Local development may show plain `[contact email]`, `[phone number]`, and `[social links]` placeholders through `import.meta.env.DEV`. Production builds hide that contact column instead of inventing details.
+3. The copyright year is generated with `new Date().getFullYear()`, and responsive styles keep the navigation groups readable at desktop, tablet and mobile widths.
+
+**Demo.** Scroll to the bottom in both themes, activate Quick Links and a service link, and resize to `390 px` and `360 px` to verify that all links remain visible and reachable without horizontal overflow.
+
+- **Why keep Footer in AppShell instead of Home?** It appears consistently on every page that uses the shared application shell.
+- **Why hide contact placeholders in production?** The placeholder text clearly labels unverified information and must not be mistaken for a real FixFlow contact.
+
+## UI-09 — Login and Registration Pages
+
+Open [Login.jsx](client/src/pages/auth/Login.jsx) and [Register.jsx](client/src/pages/auth/Register.jsx) first. Both remain standalone routes outside `AppShell` so guests get a focused sign-in and account-creation flow.
+
+1. **Navigation & branding:** Each page renders a **Back to home** link (`/`), the shared `<Logo />` linked to `/`, and `<ThemeToggle />` inside the card header so users can switch between Dark and Warm Cream modes right on the auth screens.
+2. **Design tokens:** All `.auth-*` rules in [index.css](client/src/index.css) use CSS variables only (`--canvas`, `--panel`, `--brand`, `--soft-accent`, `--ink`, `--focus`). Orange borders and glow adapt automatically across themes, and reduced motion disables hover transitions.
+3. **Preserved auth flow:** `handleLogin` and `handleRegister` still call `login()` and `register()` in [AuthContext.jsx](client/src/context/AuthContext.jsx). `?role=worker` preselects the **Worker** radio button in `Register.jsx`, and query parameters are preserved when switching between `/login` and `/register`.
+
+**Demo.** Open `/login` and `/register?role=worker` in both Dark and Warm Cream modes, toggle password visibility, test the Customer/Worker selector cards, and verify that switching between Login and Register keeps `?role=worker` in the URL.
+
+- **Does adding `<Logo />` or the Back link change how login or signup is validated?** No — form fields, HTML constraints, `authApi.js`, Express validation middleware, and MongoDB password hashing are completely unchanged.
+- **Why scope the border/background of `.theme-toggle` to `.auth-panel .theme-toggle`?** So the toggle gets a framed button inside the auth cards without altering the already-approved `UI-02` navbar styling.
+
+## UI-10 — Service Directory and Worker Profiles
+
+Open [Services.jsx](client/src/pages/Services.jsx), [FilterBar.jsx](client/src/components/common/FilterBar.jsx), and [WorkerProfile.jsx](client/src/pages/WorkerProfile.jsx) first.
+
+1. **Directory (`/services`):** Keeps URL-backed filter state (`useSearchParams`), live `GET /api/categories` and `GET /api/workers` calls, and loading/empty/error/retry states. Visual styling upgrades the heading (`FIND A PROFESSIONAL.`), 2px-bordered filter card, uppercase labels, pill **Reset** button, and result count badge while reusing the shared `<WorkerCard />` from `UI-05`.
+2. **Profile (`/workers/:id`):** Shows the approved worker's avatar ring, uppercase condensed name, experience, location/working-day chips, fixed PKR visit fee snapshot box, booking action (links to `/book/:id` for customers or `/login?returnTo=...` for guests), About section, and Reviews list.
+3. **Hero update:** Per owner feedback, the bottom horizontal marquee strip was removed from [Hero.jsx](client/src/components/home/Hero.jsx) and its unused CSS was cleaned from [index.css](client/src/index.css).
+
+**Demo.** Open `/services` in both Dark and Warm Cream modes, filter by category or max fee, reload to verify filters persist, and click **View Profile** to inspect `/workers/:id`.
+
+- **Why keep `WorkerCard` shared between the homepage and `/services`?** One component keeps rating badges, `"New"` state, PKR formatting, and dual-theme borders identical in both places.
+- **Does redesigning `WorkerProfile.jsx` affect who can book a worker?** No — `WorkerProfile.jsx` only displays links based on `useAuth()`; Express still enforces `requireRole('customer')`, worker approval, and slot availability on `POST /api/bookings`.
+
+## UI-11 — Booking Pages
+
+Open [BookService.jsx](client/src/pages/customer/BookService.jsx), [BookingDetails.jsx](client/src/pages/BookingDetails.jsx), and [SlotPicker.jsx](client/src/components/common/SlotPicker.jsx) first.
+
+1. **Booking flow (`/book/:workerId`):** Styling upgrades the heading (`BOOK {worker.name}.`), visit fee pill, uppercase labels, pill hourly slot buttons, focus glow, and error banner while keeping all `SlotPicker` 14-day PKT fetching, `409 SLOT_TAKEN` slot refresh, and double-submit prevention untouched.
+2. **Details & timeline (`/bookings/:id`):** Shows the `{category} Visit.` heading, role-scoped action pills, privacy-aware address/phone, review section, and dashed vertical status timeline backed by `booking.history`.
+3. **Shared card & badge styles:** `.booking-card` and `.status-badge` in [index.css](client/src/index.css) now match the 2px-bordered editorial system across both Dark and Warm Cream modes (ready for the dashboards in `UI-12`–`UI-14`).
+
+**Demo.** Sign in as a customer, open `/book/:workerId`, pick a date and hourly slot, submit a booking, and open `/bookings/:id` to inspect the status badge and dashed timeline in both themes.
+
+- **Does changing `.slot-button` to a pill style change double-booking protection?** No — MongoDB's unique partial index on `(workerId, scheduledAt)` where `slotHeld: true` still guarantees one active booking per worker per hour.
+- **Why keep `.booking-card` and `.status-badge` shared?** Every booking list on `/customer`, `/worker`, `/admin`, and `/bookings/:id` gets the exact same visual hierarchy automatically.
+
+## Orange Ribbon Page Transition
+
+Open [PageTransition.jsx](client/src/components/common/PageTransition.jsx) first. [App.jsx](client/src/App.jsx) mounts it once inside `<BrowserRouter>` so it works across every route automatically without modifying individual links.
+
+1. `useLocation()` watches `pathname` changes only — hash jumps (`/#how-it-works`) and query filter updates (`/services?category=...`) stay instant.
+2. On initial load, a GSAP timeline sweeps an orange SVG ribbon (`stroke: var(--brand)`) off-screen to reveal the site. On subsequent route switches, it runs a quick pass (`~0.58s`) and resets cleanly with `pointer-events: none`.
+3. Under `prefers-reduced-motion: reduce`, the overlay hides immediately and no animation runs.
+
+**Demo.** Reload the homepage to see the opening orange ribbon sweep, then click **Services**, **Login**, and **Home** to watch the route transition.
+
+- **Why use `pointer-events: none` and `aria-hidden="true"`?** So the decorative SVG never blocks clicks or confuses screen readers.
+- **Why watch `pathname` instead of the whole `location` object?** So typing in the `/services` filter bar or clicking `#how-it-works` never triggers an unnecessary screen wipe.
+
+## UI-12 — Customer Dashboard
+
+Open [CustomerDashboard.jsx](client/src/pages/customer/CustomerDashboard.jsx) first.
+
+1. Uses shared `.dashboard-page`, `.stat-card`, and `.filter-tab` classes in [index.css](client/src/index.css) — the same CSS variable system that keeps `UI-13` (Worker) and `UI-14` (Admin) cohesive.
+2. Each summary card sets `--stat-accent` via `.stat-tone-*` (`orange`, `butter`, `sky`, `sage`), displaying live MongoDB counts from `GET /api/dashboard`.
+3. Status filter tabs trigger `GET /api/bookings?status=...`, and every `<BookingCard />` action refreshes both totals and the list.
+
+- **Does changing the stat card colors change how counts are calculated?** No — totals still come from `getBookingSummary` MongoDB aggregation in `dashboardController.js`.
+- **Why use CSS variables for `--stat-accent`?** One `.stat-card::before` rule renders all four top accent bars cleanly across both Dark and Warm Cream modes.
+
+## UI-13 — Worker Dashboard
+
+Open [WorkerDashboard.jsx](client/src/pages/worker/WorkerDashboard.jsx) first.
+
+1. Reuses the shared `.dashboard-page`, `.stat-card`, `.filter-tab`, `.booking-card`, and `.status-badge` classes in [index.css](client/src/index.css) across Dark and Warm Cream modes.
+2. Shows approval state (`pending`, `approved`, `rejected` with reason), availability toggle (`PATCH /api/worker/profile`), MongoDB-aggregated counts, and completed visit fee total (with full-width span on narrow screens).
+
+- **Does hiding bookings by status tab change the summary totals?** No — counts and `completedFeesPKR` always come from `GET /api/dashboard` across all matching bookings.
+- **Does toggling availability OFF cancel existing bookings?** No — it only prevents new requests while keeping existing visits intact.
+
+## Auth Moving Wordmark Backdrop
+
+Open [AuthBackdrop.jsx](client/src/components/common/AuthBackdrop.jsx) first. Both [Login.jsx](client/src/pages/auth/Login.jsx) and [Register.jsx](client/src/pages/auth/Register.jsx) render it behind `.auth-wrap` (`z-index: 1`) so the login/signup cards stay 100% unchanged in layout and functionality.
+
+1. Two identical blocks of `FIXFLOW` rows drift smoothly upward via pure CSS `@keyframes auth-backdrop-drift` (`36s linear infinite`), alternating row offsets for a subtle editorial wallpaper effect.
+2. Uses `color-mix()` with `--text` (Dark) and `--ink` (Warm Cream), `pointer-events: none`, `aria-hidden="true"`, and pauses under `prefers-reduced-motion: reduce`.
+
+## UI-14 — Admin Dashboard
+
+Open [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) first.
+
+1. Reuses the shared `.dashboard-page`, `.stat-card`, `.filter-tab`, `.booking-card`, and `.status-badge` classes in [index.css](client/src/index.css) across both Dark and Warm Cream modes.
+2. Uses `.admin-reject-form` for inline worker rejection reasons, with uppercase labels and orange focus rings matching the rest of FixFlow.
+3. All three tabs (**Worker Applications**, **Bookings**, **Users**) keep their exact server-enforced admin API calls (`GET /api/admin/workers`, `PATCH /api/admin/workers/:id/approval`, `GET /api/admin/users`, `GET /api/bookings`).
+
+- **Does updating the admin styling affect who can approve workers?** No — `requireAuth` and `requireRole('admin')` in `adminRoutes.js` enforce permissions on every request.
+- **Why keep `.stat-highlight` full-width on narrow screens?** So the PKR earnings card stands out cleanly beneath the 2×2 count grid on mobile.
+
+## Role-Aware Workspace Navigation
+
+Open [Navbar.jsx](client/src/components/common/Navbar.jsx) and [Footer.jsx](client/src/components/common/Footer.jsx).
+
+1. When `user?.role` is `'admin'` or `'worker'` (`isStaff`), the Navbar replaces public marketing links with **Dashboard** (`/{role}`) and **Profile** (`/profile`), points the Logo to `/{role}`, and keeps **ThemeToggle** + **Logout**. The mobile dock matches.
+2. [Footer.jsx](client/src/components/common/Footer.jsx) reads the current role through `useAuth()`. Staff see a compact workspace description, their dashboard link, Account Profile and copyright. Guests and customers see the public links and photograph. [index.css](client/src/index.css) uses theme tokens for the workspace gradient and layers a soft cream fade behind the public wordmark for contrast.
+3. This is strictly a UX improvement — Express still enforces all permissions server-side.
+
+**Footer demo.** Scroll to the bottom of the worker dashboard, then repeat on the admin dashboard. Use Tab and Enter on Account Profile and the dashboard link. Switch themes and check how the footer reads. Visit the homepage as a guest to see the public photo band.
+
+**Shared hero and footer photo.** [Hero](client/src/components/home/Hero.jsx) and [Footer](client/src/components/common/Footer.jsx) import the same local interior photo. The hero prioritizes loading because it starts at the top of the page. The footer loads the image lazily. CSS crops the same image separately for each section. See [photo credits](README.md).
+
+### Required worker profile photo
+
+Open [Profile.jsx](client/src/pages/Profile.jsx) and follow `handlePhotoUpload()` → `uploadWorkerPhoto()` in [workerApi.js](client/src/api/workerApi.js) → `PUT /api/worker/profile/photo` → `uploadWorkerPhoto()` in [workerPhotoController.js](server/src/controllers/workerPhotoController.js). Express authenticates the worker and limits the request to 5 MB. Sharp decodes the image, rejects unsupported or oversized images, removes metadata and creates a JPEG no larger than 512 px on either side. MongoDB stores the JPEG and its update time in [WorkerProfile](server/src/models/WorkerProfile.js).
+
+**Demo.** On a worker profile without a photo, try saving work details. Upload a clear JPG, PNG or WebP, then save again. An administrator can preview the portrait while reviewing the application. After approval, customers can see it on public worker cards and profiles when the worker is visible.
+
+- **Can a worker change someone else's photo?** The upload uses the current authenticated worker ID. The browser supplies only the file.
+- **Can a pending worker photo be viewed publicly?** The public photo endpoint requires an approved, available worker with an active category. The owner and admin use their own protected endpoints.
+
+### Required work details
+
+When tracing a public worker link, open [WorkerCard.jsx](client/src/components/common/WorkerCard.jsx) and then [AppShell.jsx](client/src/components/common/AppShell.jsx). The link changes the route. AppShell resets the window and the mobile scroll container before painting a new forward page. Homepage section anchors keep their own scrolling behavior.
+
+Open [Profile.jsx](client/src/pages/Profile.jsx) and follow `handleWorkerSave()` and `getMissingWorkerFields()`. The form lists any missing photo, service category, city, area, visit fee or working day and moves focus to the first missing control. Once complete, `updateWorkerProfile()` in [workerApi.js](client/src/api/workerApi.js) sends the validated form. [workerController.js](server/src/controllers/workerController.js) checks the resulting profile before writing. The worker save and [admin approval](server/src/controllers/adminController.js) use `missingWorkerProfileFields()` from [WorkerProfile.js](server/src/models/WorkerProfile.js).
+
+**Demo.** Clear a required field or deselect all working days and try to save. Complete the remaining controls and save again. For a rejected worker, the resubmit button runs the same checks.
+
+- **Why validate on the server too?** Only the server can prevent incomplete data from being written through a direct API request.
+- **Can a worker set a zero visit fee?** Yes. An explicitly entered PKR 0 is valid. A blank fee is missing.
+
+- **How does the footer pick the dashboard link?** `Footer` reads the authenticated user's role from `useAuth()` and renders the worker or admin route.
+- **Does hiding public links grant any workspace permissions?** Express checks the authenticated role separately for every protected request.
+
+## UI-15 — Account Profile & 404 Consistency
+
+Open [Profile.jsx](client/src/pages/Profile.jsx) and [NotFound.jsx](client/src/pages/NotFound.jsx).
+
+1. `Profile.jsx` reuses `.services-title`, `<StatusBadge />`, `.auth-error`, `.slot-button`, and `.profile-button-row` so personal details and worker scheduling match the rest of FixFlow in both themes.
+2. `NotFound.jsx` reads `useAuth()` to send `admin` and `worker` accounts back to their own dashboard (`/{role}`) and guests/customers back to `/`.
+3. Every hand-written screen across the entire app now shares the same dual-theme CSS variables, `Archivo Variable` display headings, `DM Sans Variable` body typography, 2px borders, and `prefers-reduced-motion` support.

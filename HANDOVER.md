@@ -1,0 +1,193 @@
+# FixFlow Coding Agent Handover
+
+**Last updated:** 24 December 2026 (Pakistan time)
+**Current Git branch:** `redesign/fixflow-ui`. The redesign snapshot is based on `38df1c3`. Use `git log -1 --oneline` and `git status --short --branch` for the current commit and tracking state.
+
+> UI-14 and role-aware navigation have been explicitly approved. UI-15 — Remaining Pages and Visual Consistency (final redesign phase) is now ready for review.
+
+## Mandatory Startup Reading Order
+
+Before modifying any file, read these six files in order:
+
+1. [AGENTS.md](AGENTS.md)
+2. [HANDOVER.md](HANDOVER.md) *(this file)*
+3. [UI_REDESIGN.md](UI_REDESIGN.md)
+4. [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md)
+5. [PROGRESS.md](PROGRESS.md)
+6. [VIVA_GUIDE.md](VIVA_GUIDE.md)
+
+Then check `git status --short --branch` and `git log -1 --oneline`. Never store credentials or secrets in documentation.
+
+---
+
+## Live Project State
+
+| Field | Current Value |
+| --- | --- |
+| **Last completed & approved task** | **UI-14 — Admin Dashboard & Role-Aware Navigation** *(UI-01 through UI-13 + orange ribbon transition + auth backdrop already approved)* |
+| **Current active task** | **UI-15 — Remaining Pages and Visual Consistency** *(implemented and ready for final visual approval)* |
+| **Pending approval** | **UI-15 visual approval** and review of the required worker profile photo flow |
+| **Git snapshot** | The owner requested that the current redesign, worker profile requirements and documentation be committed and pushed to the existing GitHub remote on the feature branch. |
+| **Exact next task** | Wait for explicit visual approval of **UI-15**. After approval, proceed to **FF-402..FF-405** final QA, production build and viva rehearsal. |
+
+---
+
+## Recent Design Decisions
+
+- **Worker profile navigation:** [AppShell](client/src/components/common/AppShell.jsx) resets both scroll containers on forward path changes, so opening a profile from the homepage starts at the top. Same-page filters, section anchors and browser history navigation bypass the reset.
+
+- **Latest photo change:** The hero and public footer use the same modern home photo by DARKMODE CINEMA, with separate crops. See [credits](README.md) and [previews](UI_REDESIGN.md). The footer keeps the soft bottom fade behind black `FIX` and orange `FLOW`. Worker and admin footers retain their workspace links. Older workshop previews are historical.
+- **Required worker profile fields:** [Profile](client/src/pages/Profile.jsx) requires a photo, service category, city, area, explicit visit fee and at least one working day before saving or resubmitting. The shared WorkerProfile validator enforces the same requirements for a save and for admin approval. The form lists missing fields and focuses the first one. Standalone availability and personal-details updates remain separate. [Worker photo controller](server/src/controllers/workerPhotoController.js) normalizes uploaded images to JPEG. Verify live persistence with an authorized test account after fixture checks.
+- **Dual Theme (mandatory across all pages):** Dark (`#141110` canvas, `#FAF3E4` text, `#EF4A23` orange) and Warm Cream (`#FAF3E4` canvas, `#141110` text, `#EF4A23` orange), toggled via `ThemeToggle.jsx` and persisted in `localStorage` (`fixflow-theme`). No hardcoded colors outside `:root` tokens.
+- **Typography (UI-01 approved):** Local `Archivo Variable` (weight `700`, width `72%` hero / `88%` headings / `85%` compact desktop nav), `DM Sans Variable` body/forms, `Space Grotesk Variable` logo wordmark.
+- **Navbar (UI-02 approved):** Sticky floating pill header with equal outer grid tracks (centered nav pill), hand-drawn SVG link underlines, mobile hamburger menu, and role-aware bottom dock.
+- **Hero & Marquee (UI-03 approved; marquee removed 24 Dec 2026):**
+  - Full-viewport photographic hero (`100svh` desktop, `calc(100dvh - var(--dock-space))` mobile/tablet), floating Navbar overlay on Home only, a photo behind Dark/Cream scrims, `EXPERT HELP,` / `RIGHT AT HOME.`, underlined **Book a Service** CTA, and desktop-only Lenis smooth scroll (`useSmoothScroll.js`).
+  - Per owner request on 24 Dec 2026, removed the bottom horizontal `.hero-marquee` strip and unused GSAP ScrollTrigger marquee code from `Hero.jsx` and `index.css`.
+  - Updated Hero previews: [Dark 1440 px](docs/screenshots/ui03-hero-nomarquee-dark-1440.png) | [Cream 1440 px](docs/screenshots/ui03-hero-nomarquee-cream-1440.png)
+- **Popular Services (UI-04 approved):**
+  - Reference-inspired framed photographic cards (`PopularServices.jsx`, `ServiceCard.jsx`) using `orange`, `sky`, `butter`, `sage`, `pink`, and derived `lavender` frame tokens, `01`–`06` index pills, circular `↗` arrows, dark bottom scrims, and bold uppercase `Archivo Variable` labels.
+- **Featured Professionals (UI-05 approved):**
+  - Editorial `FEATURED` / *`PROFESSIONALS`* heading, pill `VIEW ALL →` link, 2px borders, accented avatar rings, tabular PKR fees, pill `VIEW PROFILE ↗` buttons, and `ScrollTrigger` stagger reveal (`FeaturedProfessionals.jsx`, shared `WorkerCard.jsx`).
+- **How It Works (UI-06 approved):**
+  - Restored open dashed timeline with circular accented icon rings (`orange` / `sky` / `butter`), pill step numbers (`01`–`03`), hover ring fill, and editorial `HOW IT` *`WORKS`* heading (`HowItWorks.jsx`).
+- **Become a Professional (UI-07 approved):**
+  - Bold editorial recruitment banner (`BecomeProfessional.jsx`) with `FOR PROFESSIONALS` pill, `TURN YOUR SKILLS / INTO EARNINGS.` heading, subtle orange corner tint, 2px borders, pill CTA with hover arrow nudge, and `ScrollTrigger` reveal. Role logic preserved (guest → `/register?role=worker`, worker → `/worker`, other roles → separate-account note).
+- **UI-15 — Remaining Pages and Visual Consistency (pending approval):**
+  - Updated `Profile.jsx` (`ACCOUNT PROFILE.` editorial heading, shared `<StatusBadge />` for worker approval, `.auth-error` alerts, single-line `.profile-button-row .booking-submit`) and `NotFound.jsx` (centered editorial `404` card with role-aware `Back to Dashboard` / `Back to Home` button).
+  - **UI-15 Previews:**
+    - Profile: [Dark 1440 px](docs/screenshots/ui15-profile-dark-1440.png) | [Cream 1440 px](docs/screenshots/ui15-profile-cream-1440.png) | [Cream 390 px](docs/screenshots/ui15-profile-cream-390.png)
+    - 404: [Dark 1440 px](docs/screenshots/ui15-404-dark-1440.png) | [Cream 1440 px](docs/screenshots/ui15-404-cream-1440.png) | [Dark 390 px](docs/screenshots/ui15-404-dark-390.png)
+- **UI-14 — Admin Dashboard (approved):**
+  - Updated `AdminDashboard.jsx` (`ADMIN DASHBOARD.` editorial heading, colored top accent strips on 5 summary cards with full-width mobile `Completed fees` highlight, `.auth-error` alerts) and polished `.admin-reject-form` in `client/src/index.css` (uppercase label, `--canvas` input fill, orange focus ring). All admin tabs, approval/rejection flows, bookings list, and user directory preserved.
+  - **UI-14 Previews:**
+    - Dark: [1440 px](docs/screenshots/ui14-admin-dark-1440.png) | [768 px](docs/screenshots/ui14-admin-dark-768.png) | [390 px](docs/screenshots/ui14-admin-dark-390.png)
+    - Cream: [1440 px](docs/screenshots/ui14-admin-cream-1440.png) | [768 px](docs/screenshots/ui14-admin-cream-768.png) | [390 px](docs/screenshots/ui14-admin-cream-390.png)
+- **UI-13 — Worker Dashboard (approved):**
+  - Updated `WorkerDashboard.jsx` (`WORKER DASHBOARD.` heading, colored top accent strips on summary cards, full-width mobile earnings highlight card via `.stat-card.stat-highlight`, `.auth-error` alert). All approval banners, availability toggle, Edit Profile button, filter tabs, and booking actions preserved.
+  - **UI-13 Previews:**
+    - Dark: [1440 px](docs/screenshots/ui13-worker-dark-1440.png) | [768 px](docs/screenshots/ui13-worker-dark-768.png) | [390 px](docs/screenshots/ui13-worker-dark-390.png)
+    - Cream: [1440 px](docs/screenshots/ui13-worker-cream-1440.png) | [768 px](docs/screenshots/ui13-worker-cream-768.png) | [390 px](docs/screenshots/ui13-worker-cream-390.png)
+- **UI-12 — Customer Dashboard (approved):**
+  - Redesigned `CustomerDashboard.jsx` and shared `.dashboard-*` / `.stat-*` / `.filter-tab*` styles in `client/src/index.css` (`CUSTOMER DASHBOARD.` heading, colored top accent strips on 2px-bordered stat cards, pill filter tabs, `.auth-error` alert, responsive 2×2 mobile stat grid).
+  - **UI-12 Previews:**
+    - Dark: [1440 px](docs/screenshots/ui12-customer-dark-1440.png) | [768 px](docs/screenshots/ui12-customer-dark-768.png) | [390 px](docs/screenshots/ui12-customer-dark-390.png)
+    - Cream: [1440 px](docs/screenshots/ui12-customer-cream-1440.png) | [768 px](docs/screenshots/ui12-customer-cream-768.png) | [390 px](docs/screenshots/ui12-customer-cream-390.png)
+- **UI-11 — Booking Pages (approved):**
+  - Redesigned `BookService.jsx` (`BOOK {worker.name}.` editorial heading, subtle corner tint, 2px-bordered visit fee pill, uppercase slot/field labels, pill hourly slot buttons, `.auth-error` alert, pill submit CTA) and `BookingDetails.jsx` (`{category} Visit.` heading, uppercase pill status badges, pill action buttons, dashed vertical status timeline).
+  - Zero hardcoded colors outside `:root` tokens. All validation, `409 SLOT_TAKEN` refresh, state-machine permissions, and privacy-aware contact visibility remain untouched.
+  - **UI-11 Previews:**
+    - Book Service Dark: [1440 px](docs/screenshots/ui11-book-dark-1440.png) | [768 px](docs/screenshots/ui11-book-dark-768.png) | [390 px](docs/screenshots/ui11-book-dark-390.png)
+    - Book Service Cream: [1440 px](docs/screenshots/ui11-book-cream-1440.png) | [768 px](docs/screenshots/ui11-book-cream-768.png) | [390 px](docs/screenshots/ui11-book-cream-390.png)
+    - Booking Details Dark: [1440 px](docs/screenshots/ui11-details-dark-1440.png) | [768 px](docs/screenshots/ui11-details-dark-768.png) | [390 px](docs/screenshots/ui11-details-dark-390.png)
+    - Booking Details Cream: [1440 px](docs/screenshots/ui11-details-cream-1440.png) | [768 px](docs/screenshots/ui11-details-cream-768.png) | [390 px](docs/screenshots/ui11-details-cream-390.png)
+- **UI-10 — Service Directory and Worker Profiles (approved):**
+  - Redesigned `Services.jsx` (`FIND A PROFESSIONAL.` editorial heading, count pill, 2px-bordered filter bar with uppercase labels, pill Reset button) and `WorkerProfile.jsx` (Back to Services link, accented avatar ring, uppercase condensed name, location/schedule chips, 2px-bordered booking box with tabular PKR fee & pill CTA, polished About/Reviews cards).
+  - Zero hardcoded colors outside `:root` tokens. All URL query filters, retry/empty states, and API contracts preserved.
+  - **UI-10 Previews:**
+    - Services Dark: [1440 px](docs/screenshots/ui10-services-dark-1440.png) | [768 px](docs/screenshots/ui10-services-dark-768.png) | [390 px](docs/screenshots/ui10-services-dark-390.png)
+    - Services Cream: [1440 px](docs/screenshots/ui10-services-cream-1440.png) | [768 px](docs/screenshots/ui10-services-cream-768.png) | [390 px](docs/screenshots/ui10-services-cream-390.png)
+    - Worker Profile Dark: [1440 px](docs/screenshots/ui10-profile-dark-1440.png) | [768 px](docs/screenshots/ui10-profile-dark-768.png) | [390 px](docs/screenshots/ui10-profile-dark-390.png)
+    - Worker Profile Cream: [1440 px](docs/screenshots/ui10-profile-cream-1440.png) | [768 px](docs/screenshots/ui10-profile-cream-768.png) | [390 px](docs/screenshots/ui10-profile-cream-390.png)
+- **UI-09 — Login and Registration Pages (approved):**
+  - Standalone editorial auth layout (`Login.jsx`, `Register.jsx`, `.auth-*` styles in `client/src/index.css`) with subtle radial orange corner glow, Back to Home link, real `<Logo />` + `<ThemeToggle />` top bar, uppercase condensed `Archivo Variable` headings with italic orange emphasis, 2px borders (crisp ink in Cream mode), styled password visibility toggles, pill primary CTAs with hover arrow nudge, and Customer/Worker icon role cards on Register. *(Removed `MEMBER ACCESS` / `JOIN FIXFLOW` eyebrow pills per owner request.)*
+  - Zero hardcoded colors outside `:root` tokens. All auth logic, validation, `?role=worker` preselection, and query preservation when switching between `/login` and `/register` remain intact.
+  - **UI-09 Previews:**
+    - Login Dark: [1440 px](docs/screenshots/ui09-login-dark-1440.png) | [768 px](docs/screenshots/ui09-login-dark-768.png) | [390 px](docs/screenshots/ui09-login-dark-390.png)
+    - Login Cream: [1440 px](docs/screenshots/ui09-login-cream-1440.png) | [768 px](docs/screenshots/ui09-login-cream-768.png) | [390 px](docs/screenshots/ui09-login-cream-390.png)
+    - Register Dark: [1440 px](docs/screenshots/ui09-register-dark-1440.png) | [768 px](docs/screenshots/ui09-register-dark-768.png) | [390 px](docs/screenshots/ui09-register-dark-390.png)
+    - Register Cream: [1440 px](docs/screenshots/ui09-register-cream-1440.png) | [768 px](docs/screenshots/ui09-register-cream-768.png) | [390 px](docs/screenshots/ui09-register-cream-390.png)
+- **UI-07 Previews:**
+  - Dark: [1440 px](docs/screenshots/ui07-dark-1440.png) | [768 px](docs/screenshots/ui07-dark-768.png) | [390 px](docs/screenshots/ui07-dark-390.png)
+  - Cream: [1440 px](docs/screenshots/ui07-cream-1440.png) | [768 px](docs/screenshots/ui07-cream-768.png) | [390 px](docs/screenshots/ui07-cream-390.png)
+
+---
+
+## Functional Backend & Core App Status (`FF-101`–`FF-401`)
+
+All core MERN features are built and committed on `main` / `38df1c3`:
+- **FF-101–103:** Workspaces, MongoDB readiness, 5 Mongoose models, repeatable `fixflow_demo` seed, bcrypt auth, HTTP-only JWT cookies, `sessionVersion` logout invalidation, role guards.
+- **FF-104:** Original 7-section homepage (`H1`–`H7`) + dual theme.
+- **FF-105 & FF-201:** Public worker profile, 14-day PKT slot picker, booking creation with fee snapshot, searchable/filterable `/services` directory with URL query persistence.
+- **FF-202–205:** Personal/worker profile & weekly schedule editing, partial unique slot index (`409 SLOT_TAKEN`), atomic booking state machine + privacy-aware contact info, Customer & Worker dashboards with MongoDB-aggregated totals.
+- **FF-301–305:** Admin dashboard (approval/rejection with reason, resubmission, users directory, bookings overview, totals), 1–5 star customer reviews (one per completed booking), 404 page, and route guard cleanup.
+- **FF-401:** Partial API matrix passed (`server/tests/api.test.mjs`) before redesign; full `T01`–`T14` and `HQA` sign-off plus `FF-402`–`FF-405` remain open.
+
+---
+
+## Workspace Files in the Redesign Snapshot
+
+- **Modified:** `.gitignore`, `PROGRESS.md`, `VIVA_GUIDE.md`, `client/package.json`, `client/src/App.jsx`, `client/src/components/common/Footer.jsx`, `client/src/components/common/Navbar.jsx`, `client/src/context/AuthContext.jsx`, `client/src/components/home/BecomeProfessional.jsx`, `client/src/components/home/FeaturedProfessionals.jsx`, `client/src/components/home/Hero.jsx`, `client/src/components/home/HowItWorks.jsx`, `client/src/components/home/PopularServices.jsx`, `client/src/components/home/ServiceCard.jsx`, `client/src/index.css`, `client/src/pages/BookingDetails.jsx`, `client/src/pages/Home.jsx`, `client/src/pages/NotFound.jsx`, `client/src/pages/Profile.jsx`, `client/src/pages/Services.jsx`, `client/src/pages/WorkerProfile.jsx`, `client/src/pages/admin/AdminDashboard.jsx`, `client/src/pages/auth/Login.jsx`, `client/src/pages/auth/Register.jsx`, `client/src/pages/customer/BookService.jsx`, `client/src/pages/customer/CustomerDashboard.jsx`, `client/src/pages/worker/WorkerDashboard.jsx`, `package-lock.json`
+- **Untracked:** `AGENTS.md`, `HANDOVER.md`, `UI_REDESIGN.md`, `client/src/components/common/AuthBackdrop.jsx`, `client/src/components/common/PageTransition.jsx`, `client/src/hooks/useSmoothScroll.js`, `docs/screenshots/ui01-*.png` through `docs/screenshots/ui15-*.png`
+
+The source changes, project documentation and UI previews belong in the redesign snapshot. Local runtime configuration, dependency directories and ignored design references stay in the workstation.
+
+---
+
+## Important File Locations
+
+| Purpose | Path |
+| --- | --- |
+| Global styles & dual-theme tokens | [client/src/index.css](client/src/index.css) |
+| Pre-paint theme detection | [client/index.html](client/index.html) |
+| Theme context & toggle | [ThemeContext.jsx](client/src/context/ThemeContext.jsx), [ThemeToggle.jsx](client/src/components/common/ThemeToggle.jsx) |
+| Auth context & HTTP client | [AuthContext.jsx](client/src/context/AuthContext.jsx), [http.js](client/src/api/http.js) |
+| App routes & shared layout | [App.jsx](client/src/App.jsx), [AppShell.jsx](client/src/components/common/AppShell.jsx) |
+| Navbar & Hero | [Navbar.jsx](client/src/components/common/Navbar.jsx), [Hero.jsx](client/src/components/home/Hero.jsx), [useSmoothScroll.js](client/src/hooks/useSmoothScroll.js) |
+| Homepage sections | [Home.jsx](client/src/pages/Home.jsx), `client/src/components/home/` |
+| Core pages | `client/src/pages/{Services,WorkerProfile,Profile,BookingDetails,NotFound}.jsx`, `auth/`, `customer/`, `worker/`, `admin/` |
+| Hero & service photos | `client/src/assets/images/` *(never AI-generated)* |
+| Express entry & app | [server.js](server/src/server.js), [app.js](server/src/app.js), [db.js](server/src/config/db.js) |
+| Models / Routes / Controllers | `server/src/{models,routes,controllers,middleware}/` |
+| Demo seed script | [seed.js](server/src/scripts/seed.js) |
+| Design reference (read-only, ignored) | `design-reference/frontend/` |
+
+---
+
+## Known Bugs & Pending Verification
+
+1. **UI-03 mobile screenshot freshness:** The `390 px` UI-03 screenshots (`ui03-dark-390.png`, `ui03-cream-390.png`) were captured immediately before a 1-line tweak changing mobile `.hero-section` `min-height` to `calc(100dvh - var(--dock-space))`. `npm run build` passed afterward; refresh mobile captures if requested.
+2. **Backend test suite safety:** **Do not run** `server/tests/api.test.mjs` until approved and hardened beyond a URI-suffix check (it clears five collections).
+3. **Final QA open items (`FF-401`–`FF-405`):**
+   - Full `T01`–`T14` + `HQA` matrix (including session expiry/logout replay, outage recovery, offline startup, and direct SPA reloads on production build).
+   - `Profile.jsx` fetch error guard (avoid saving empty phone after failed fetch) and `BookService`/`SlotPicker` conflict message persistence.
+   - `/customer/bookings` dedicated route is absent (booking history currently lives on `/customer`).
+   - `adminController.js` approval vs. worker availability edge case and consistent pagination across lists.
+   - `README.md` flags unresolved rights/watermark on `service-painter.jpg` and the six supplied service photos — resolve before public deployment.
+   - Production serving path (building client and serving SPA fallback from Express) still needs verification in `FF-403`.
+4. **Live preview checks not yet re-run after UI-03:** Keyboard focus traversal on the Hero CTA, live marquee speed preference, and logout flow with the floating navbar overlay.
+
+---
+
+## Development Startup Commands
+
+Run from `D:\Fix-Flow` in PowerShell. Check if port `5174` / `5019` is already listening before starting a duplicate demo server.
+
+```powershell
+Set-Location D:\Fix-Flow
+git status --short --branch
+git log -1 --oneline
+Get-Service MongoDB
+
+# Preferred for previews and viva demo (uses fixflow_demo)
+npm.cmd run dev:demo
+
+# Normal development (uses fixflow)
+npm.cmd run dev
+
+# Quick client production build check
+npm.cmd run build
+```
+
+| Mode | Client URL | API Health URL | Database |
+| --- | --- | --- | --- |
+| Demo | `http://127.0.0.1:5174/` | `http://127.0.0.1:5019/api/health` | `fixflow_demo` |
+| Normal | `http://127.0.0.1:5173/` | `http://127.0.0.1:5000/api/health` | `fixflow` |
+
+*Note: Local demo passwords and signing keys live only in the git-ignored `server/.env` (use `server/.env.example` as a template on a fresh checkout). Never print or commit secret values. At the time of this update, port `5174` was already running in the background.*
+
+---
+
+## After Every Task
+
+Update **HANDOVER.md**, **UI_REDESIGN.md** (for UI phases), **PROGRESS.md**, and **VIVA_GUIDE.md** after every task or meaningful milestone — including partial, interrupted, or blocked work — and stop for explicit owner approval before advancing.

@@ -28,7 +28,9 @@ The normal application uses `fixflow`. The seed writes only to `mongodb://127.0.
 
 ## Homepage photography
 
-The hero uses a local [Faisalabad workshop](client/src/assets/images/aa-dil-faisalabad-2598290.jpg) photograph by [Aa Dil on Pexels](https://www.pexels.com/photo/two-men-standing-inside-workshop-2598290/), under the [Pexels License](https://www.pexels.com/license/). The JPEG is 2600 x 1734. CSS frames the technicians without color filters. The people pictured are illustrative and have no stated affiliation with FixFlow.
+The hero and public footer use a local [modern home photograph](client/src/assets/images/modern-home-29120629.jpg), credited to **DARKMODE CINEMA**. [Original photograph](https://www.pexels.com/photo/modern-minimalist-open-concept-living-space-29120629/) · [Pexels License](https://www.pexels.com/license/).
+
+The earlier [Faisalabad workshop photo](client/src/assets/images/aa-dil-faisalabad-2598290.jpg) remains in the project assets. It is credited to [Aa Dil on Pexels](https://www.pexels.com/photo/two-men-standing-inside-workshop-2598290/) under the same license.
 
 ### Previous hero
 

@@ -1,35 +1,80 @@
-// Introduce FixFlow and take visitors to the service directory.
+// Present the full-viewport FixFlow hero with GSAP entrance and animated CTA.
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import workshopPhoto from '../../assets/images/aa-dil-faisalabad-2598290.jpg'
+import gsap from 'gsap'
+import modernHomePhoto from '../../assets/images/modern-home-29120629.jpg'
 
 export default function Hero() {
-  return (
-    <section className="hero" aria-labelledby="hero-title">
-      <h1 id="hero-title">Expert help,<br />right at <em>home.</em></h1>
-      <p>Find skilled professionals for your everyday home repairs and maintenance needs.</p>
-      <Link className="hero-cta" to="/services">Book a Service</Link>
+  const heroRef = useRef(null)
 
-      {/* Coordinates scale with the photo so the two rounded steps follow the copy. */}
-      <svg width="0" height="0" aria-hidden="true" className="absolute">
-        <defs>
-          <clipPath id="hero-steps" clipPathUnits="objectBoundingBox">
-            <path d="M .32 0 H .955 C .98 0 1 .035 1 .08
-              V .92 C 1 .965 .98 1 .955 1
-              H .045 C .02 1 0 .965 0 .92
-              V .655 C 0 .61 .02 .575 .045 .575
-              H .09 C .115 .575 .135 .54 .135 .495
-              V .435 C .135 .39 .155 .355 .18 .355
-              H .23 C .255 .355 .275 .32 .275 .275
-              V .08 C .275 .035 .295 0 .32 0 Z" />
-          </clipPath>
-        </defs>
-      </svg>
-      <div className="hero-photo">
+  useEffect(() => {
+    const root = heroRef.current
+    if (!root) return
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReduced) return
+
+    const ctx = gsap.context(() => {
+      gsap.from('.hero-photo-img', {
+        scale: 1.09,
+        duration: 1.15,
+        ease: 'power3.out',
+      })
+
+      gsap.from('.hero-line-inner', {
+        yPercent: 118,
+        duration: 0.95,
+        stagger: 0.1,
+        delay: 0.12,
+        ease: 'expo.out',
+      })
+
+      gsap.from('.hero-cta-link', {
+        y: 18,
+        autoAlpha: 0,
+        duration: 0.7,
+        delay: 0.42,
+        ease: 'power3.out',
+      })
+    }, root)
+
+    return () => ctx.revert()
+  }, [])
+
+  return (
+    <section ref={heroRef} className="hero-section" aria-labelledby="hero-title">
+      <div className="hero-bg" aria-hidden="true">
         <img
-          src={workshopPhoto}
-          alt="Two technicians working together at a repair bench in Faisalabad"
-          width="2600" height="1734" fetchPriority="high"
+          className="hero-photo-img"
+          src={modernHomePhoto}
+          alt=""
+          width="2400"
+          height="1601"
+          fetchPriority="high"
         />
+        <div className="hero-scrim" />
+      </div>
+
+      <div className="hero-content">
+        <h1 id="hero-title" className="hero-title">
+          <span className="hero-line">
+            <span className="hero-line-inner">EXPERT HELP,</span>
+          </span>
+          <span className="hero-line">
+            <span className="hero-line-inner">
+              RIGHT AT <em>HOME.</em>
+            </span>
+          </span>
+        </h1>
+
+        <Link className="hero-cta-link" to="/services">
+          <span className="hero-cta-text">
+            Book a Service
+            <svg viewBox="0 0 120 10" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M2 7 Q38 1 68 6 T118 4" pathLength="1" />
+            </svg>
+          </span>
+        </Link>
       </div>
     </section>
   )

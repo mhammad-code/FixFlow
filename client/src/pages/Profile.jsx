@@ -4,7 +4,9 @@ import { Check, Save } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getMyProfile, updateMyProfile } from '../api/userApi.js'
 import { getCategories } from '../api/categoryApi.js'
-import { getOwnWorkerProfile, updateWorkerProfile } from '../api/workerApi.js'
+import { getOwnWorkerProfile, updateWorkerProfile, uploadWorkerPhoto } from '../api/workerApi.js'
+import StatusBadge from '../components/common/StatusBadge.jsx'
+import { WorkerAvatar } from '../components/common/WorkerCard.jsx'
 
 const WEEKDAYS = [
   { value: 0, label: 'Sun' },
@@ -15,6 +17,18 @@ const WEEKDAYS = [
   { value: 5, label: 'Fri' },
   { value: 6, label: 'Sat' },
 ]
+
+function getMissingWorkerFields(profile) {
+  const fields = [
+    ['worker-photo', 'profile photo', profile.photoUrl],
+    ['worker-category', 'service category', profile.categorySlug],
+    ['worker-city', 'city', profile.city.trim()],
+    ['worker-area', 'area', profile.area.trim()],
+    ['worker-fee', 'visit fee', profile.visitFeePKR != null && profile.visitFeePKR !== ''],
+    ['worker-day-0', 'at least one working day', profile.availableWeekdays.length],
+  ]
+  return fields.filter(([, , filled]) => !filled)
+}
 
 export default function Profile() {
   const { user, restoreSession } = useAuth()
@@ -32,6 +46,9 @@ export default function Profile() {
   const [workerMsg, setWorkerMsg] = useState('')
   const [workerError, setWorkerError] = useState('')
   const [workerBusy, setWorkerBusy] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoError, setPhotoError] = useState('')
+  const [photoMessage, setPhotoMessage] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -105,8 +122,45 @@ export default function Profile() {
     setWorkerError('')
   }
 
-  async function handleWorkerSave(event, resubmit = false) {
-    if (event) event.preventDefault()
+  async function handlePhotoUpload(event) {
+    event.preventDefault()
+    if (photoBusy || workerBusy) return
+    const form = event.currentTarget
+    const file = form.elements.namedItem('workerPhoto').files[0]
+    setPhotoError('')
+    setPhotoMessage('')
+
+    if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setPhotoError('Choose a JPG, PNG, or WebP photo up to 5 MB.')
+      return
+    }
+
+    setPhotoBusy(true)
+    try {
+      const { photoUrl } = await uploadWorkerPhoto(file)
+      setWorkerProfile(previous => ({ ...previous, photoUrl }))
+      setWorkerError('')
+      setPhotoMessage('Profile photo saved.')
+      form.reset()
+    } catch (error) {
+      setPhotoError(error.response?.data?.error?.message || 'Could not upload your photo. Please try again.')
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  async function handleWorkerSave(event) {
+    event.preventDefault()
+    if (workerBusy || photoBusy) return
+    const missing = getMissingWorkerFields(workerProfile)
+    if (missing.length) {
+      setWorkerMsg('')
+      setWorkerError(`Complete the required fields before saving: ${missing.map(([, label]) => label).join(', ')}.`)
+      document.getElementById(missing[0][0])?.focus()
+      return
+    }
+    if (!event.currentTarget.reportValidity()) return
+    const resubmit = event.nativeEvent.submitter?.value === 'resubmit'
     setWorkerBusy(true)
     setWorkerMsg('')
     setWorkerError('')
@@ -135,7 +189,9 @@ export default function Profile() {
   return (
     <main className="detail-page">
       <header className="services-header">
-        <h1>Account Profile</h1>
+        <h1 className="services-title">
+          Account <em>Profile.</em>
+        </h1>
         <p className="theme-muted">Manage your personal details{isWorker ? ', service fee and weekly schedule.' : '.'}</p>
       </header>
 
@@ -172,7 +228,7 @@ export default function Profile() {
             />
           </div>
 
-          {accountError && <p className="theme-alert text-sm" role="alert">{accountError}</p>}
+          {accountError && <p className="auth-error" role="alert">{accountError}</p>}
           {accountMsg && <p className="profile-success text-sm" role="status"><Check size={15} aria-hidden="true" /> {accountMsg}</p>}
 
           <button className="auth-action booking-submit" type="submit" disabled={accountBusy}>
@@ -185,17 +241,44 @@ export default function Profile() {
         <section className="detail-card profile-form-card">
           <div className="booking-header">
             <h2>Worker profile &amp; schedule</h2>
-            {workerProfile && (
-              <span className="booking-status">{workerProfile.approval}</span>
-            )}
+            {workerProfile && <StatusBadge status={workerProfile.approval} />}
           </div>
 
           {workerLoading && <p className="theme-muted mt-4" role="status">Loading worker profile...</p>}
+          {!workerLoading && !workerProfile && workerError && <p className="auth-error" role="alert">{workerError}</p>}
+
+          {workerProfile && (
+            <p className="theme-muted text-sm mt-3">
+              Before saving or getting approved, upload a profile photo, choose your service category,
+              enter your city, area and visit fee, and select at least one working day.
+            </p>
+          )}
+
+          {workerProfile && (
+            <form className="booking-form worker-photo-form" onSubmit={handlePhotoUpload}>
+              <WorkerAvatar name={name} photoUrl={workerProfile.photoUrl} />
+              <div className="booking-field">
+                <label htmlFor="worker-photo">Profile photo (required)</label>
+                <p className="theme-muted text-sm" id="worker-photo-help">
+                  Upload a clear photo of yourself. JPG, PNG, or WebP up to 5 MB.
+                  Your photo appears on your public listing when it is visible.
+                </p>
+                <input id="worker-photo" name="workerPhoto" type="file" required
+                  accept="image/jpeg,image/png,image/webp" aria-describedby="worker-photo-help"
+                  disabled={photoBusy || workerBusy} />
+              </div>
+              {photoError && <p className="auth-error" role="alert">{photoError}</p>}
+              {photoMessage && <p className="profile-success text-sm" role="status">{photoMessage}</p>}
+              <button className="auth-action booking-submit" type="submit" disabled={photoBusy || workerBusy}>
+                {photoBusy ? 'Uploading…' : workerProfile.photoUrl ? 'Replace Photo' : 'Upload Photo'}
+              </button>
+            </form>
+          )}
 
           {!workerLoading && workerProfile && (
-            <form className="booking-form" onSubmit={handleWorkerSave}>
+            <form className="booking-form" onSubmit={handleWorkerSave} noValidate>
               {workerProfile.approval === 'rejected' && workerProfile.rejectionReason && (
-                <p className="theme-alert text-sm" role="alert">
+                <p className="auth-error" role="alert">
                   Rejection reason: {workerProfile.rejectionReason}
                 </p>
               )}
@@ -215,11 +298,12 @@ export default function Profile() {
 
               <div className="profile-two-col">
                 <div className="booking-field">
-                  <label htmlFor="worker-category">Service category</label>
+                  <label htmlFor="worker-category">Service category (required)</label>
                   <select
                     id="worker-category"
                     value={workerProfile.categorySlug}
                     onChange={event => updateField('categorySlug', event.target.value)}
+                    required
                   >
                     <option value="">Select category</option>
                     {categories.map(cat => (
@@ -229,13 +313,13 @@ export default function Profile() {
                 </div>
 
                 <div className="booking-field">
-                  <label htmlFor="worker-fee">Fixed visit fee (PKR)</label>
+                  <label htmlFor="worker-fee">Visit fee in PKR (required)</label>
                   <input
                     id="worker-fee"
                     type="number"
                     min="0"
                     max="100000"
-                    value={workerProfile.visitFeePKR}
+                    value={workerProfile.visitFeePKR ?? ''}
                     onChange={event => updateField('visitFeePKR', event.target.value)}
                     required
                   />
@@ -244,7 +328,7 @@ export default function Profile() {
 
               <div className="profile-two-col">
                 <div className="booking-field">
-                  <label htmlFor="worker-city">City</label>
+                  <label htmlFor="worker-city">City (required)</label>
                   <input
                     id="worker-city"
                     type="text"
@@ -252,11 +336,12 @@ export default function Profile() {
                     placeholder="e.g. Lahore"
                     value={workerProfile.city}
                     onChange={event => updateField('city', event.target.value)}
+                    required
                   />
                 </div>
 
                 <div className="booking-field">
-                  <label htmlFor="worker-area">Area</label>
+                  <label htmlFor="worker-area">Area (required)</label>
                   <input
                     id="worker-area"
                     type="text"
@@ -264,6 +349,7 @@ export default function Profile() {
                     placeholder="e.g. Gulberg"
                     value={workerProfile.area}
                     onChange={event => updateField('area', event.target.value)}
+                    required
                   />
                 </div>
               </div>
@@ -293,13 +379,14 @@ export default function Profile() {
               </div>
 
               <fieldset className="slot-group">
-                <legend>Working days</legend>
+                <legend>Working days (select at least one)</legend>
                 <div className="weekday-grid">
                   {WEEKDAYS.map(day => {
                     const active = workerProfile.availableWeekdays.includes(day.value)
                     return (
                       <button
                         key={day.value}
+                        id={`worker-day-${day.value}`}
                         type="button"
                         className={active ? 'slot-button is-selected' : 'slot-button'}
                         aria-pressed={active}
@@ -312,19 +399,19 @@ export default function Profile() {
                 </div>
               </fieldset>
 
-              {workerError && <p className="theme-alert text-sm" role="alert">{workerError}</p>}
+              {workerError && <p className="auth-error" role="alert">{workerError}</p>}
               {workerMsg && <p className="profile-success text-sm" role="status"><Check size={15} aria-hidden="true" /> {workerMsg}</p>}
 
               <div className="profile-button-row">
-                <button className="auth-action booking-submit" type="submit" disabled={workerBusy}>
+                <button className="auth-action booking-submit" type="submit" disabled={workerBusy || photoBusy}>
                   <Save size={17} aria-hidden="true" /> {workerBusy ? 'Saving...' : 'Save profile & schedule'}
                 </button>
                 {workerProfile.approval === 'rejected' && (
                   <button
                     className="filter-reset"
-                    type="button"
-                    disabled={workerBusy}
-                    onClick={() => handleWorkerSave(null, true)}
+                    type="submit"
+                    value="resubmit"
+                    disabled={workerBusy || photoBusy}
                   >
                     Resubmit for approval
                   </button>

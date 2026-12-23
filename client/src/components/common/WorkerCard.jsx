@@ -8,14 +8,14 @@ const portraits = import.meta.glob('../../assets/images/worker-*.{jpg,jpeg,png,w
   import: 'default',
 })
 
-export function WorkerAvatar({ name, imageKey }) {
-  const photo = portraits['../../assets/images/' + imageKey]
-  const words = name.trim().split(/\s+/)
-  const initials = words[0][0] + (words.length > 1 ? words.at(-1)[0] : '')
+export function WorkerAvatar({ name, imageKey, photoUrl }) {
+  const photo = photoUrl || portraits['../../assets/images/' + imageKey]
+  const words = (name || '').trim().split(/\s+/)
+  const initials = (words[0][0] || '?') + (words.length > 1 ? words.at(-1)[0] : '')
   return (
     <span className="worker-avatar" aria-hidden="true">
       {initials.toUpperCase()}
-      {photo && <img src={photo} alt="" onError={event => { event.currentTarget.hidden = true }} />}
+      {photo && <img key={photo} src={photo} alt="" onError={event => { event.currentTarget.hidden = true }} />}
     </span>
   )
 }
@@ -26,7 +26,7 @@ export default function WorkerCard({ worker }) {
   return (
     <article className="worker-card">
       <div className="worker-summary">
-        <WorkerAvatar name={name} imageKey={worker.imageKey} />
+        <WorkerAvatar name={name} imageKey={worker.imageKey} photoUrl={worker.photoUrl} />
         <div>
           <h3>{name}</h3>
           <p>{profession}{experienceYears != null && (

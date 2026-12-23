@@ -73,15 +73,15 @@ export default function WorkerProfile() {
 
   return (
     <main className="detail-page">
-      <Link className="profile-back-link" to="/">
-        <ArrowLeft size={16} aria-hidden="true" /> Back to Home
+      <Link className="profile-back-link" to="/services">
+        <ArrowLeft size={16} aria-hidden="true" /> Back to Services
       </Link>
 
       <section className="detail-card profile-header-card">
         <div className="profile-identity">
-          <WorkerAvatar name={worker.name} imageKey={worker.imageKey} />
-          <div>
-            <h1>{worker.name}</h1>
+          <WorkerAvatar name={worker.name} imageKey={worker.imageKey} photoUrl={worker.photoUrl} />
+          <div className="profile-identity-body">
+            <h1 className="profile-name">{worker.name}</h1>
             <p className="profile-subtitle">
               <Briefcase size={15} aria-hidden="true" />
               {worker.profession}
@@ -89,16 +89,18 @@ export default function WorkerProfile() {
                 <> &middot; {worker.experienceYears} {worker.experienceYears === 1 ? 'year' : 'years'} experience</>
               )}
             </p>
-            {(worker.area || worker.city) && (
-              <p className="profile-meta">
-                <MapPin size={15} aria-hidden="true" />
-                {[worker.area, worker.city].filter(Boolean).join(', ')}
-              </p>
-            )}
-            <p className="profile-meta">
-              <CalendarDays size={15} aria-hidden="true" />
-              Available: {daysText}
-            </p>
+            <div className="profile-chips">
+              {(worker.area || worker.city) && (
+                <span className="profile-chip">
+                  <MapPin size={14} aria-hidden="true" />
+                  {[worker.area, worker.city].filter(Boolean).join(', ')}
+                </span>
+              )}
+              <span className="profile-chip">
+                <CalendarDays size={14} aria-hidden="true" />
+                {daysText}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -121,7 +123,7 @@ export default function WorkerProfile() {
 
           {bookLink ? (
             <Link className="auth-action mt-5" to={bookLink}>
-              {user ? 'Book a Visit' : 'Log in to Book'}
+              <span>{user ? 'Book a Visit' : 'Log in to Book'}</span>
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           ) : (

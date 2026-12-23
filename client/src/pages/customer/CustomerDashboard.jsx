@@ -58,30 +58,33 @@ export default function CustomerDashboard() {
     <main className="dashboard-page">
       <header className="dashboard-header">
         <div>
-          <h1>Customer Dashboard</h1>
-          <p className="theme-muted">
+          <h1 className="dashboard-title">
+            Customer <em>Dashboard.</em>
+          </h1>
+          <p className="theme-muted mt-1">
             {summary ? `Welcome back, ${summary.name}.` : 'Track your home service visits.'}
           </p>
         </div>
         <Link className="auth-action dashboard-cta" to="/services">
-          Browse Services <ArrowRight size={17} aria-hidden="true" />
+          <span>Browse Services</span>
+          <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </header>
 
       <section className="stat-grid" aria-label="Booking summary">
-        <article className="stat-card">
+        <article className="stat-card stat-tone-orange">
           <span>Total visits</span>
           <strong>{counts.total ?? 0}</strong>
         </article>
-        <article className="stat-card">
+        <article className="stat-card stat-tone-butter">
           <span>Pending</span>
           <strong>{counts.pending ?? 0}</strong>
         </article>
-        <article className="stat-card">
+        <article className="stat-card stat-tone-sky">
           <span>Upcoming / active</span>
           <strong>{(counts.accepted ?? 0) + (counts.in_progress ?? 0)}</strong>
         </article>
-        <article className="stat-card">
+        <article className="stat-card stat-tone-sage">
           <span>Completed</span>
           <strong>{counts.completed ?? 0}</strong>
         </article>
@@ -109,7 +112,7 @@ export default function CustomerDashboard() {
         {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading bookings...</p>}
         {status === 'error' && (
           <div className="mt-4" role="alert">
-            <p className="theme-alert">{error}</p>
+            <p className="auth-error">{error}</p>
             <button type="button" className="filter-reset mt-3" onClick={() => loadData()}>Retry</button>
           </div>
         )}

@@ -3,11 +3,13 @@ import { Router } from 'express'
 import { requireAuth } from '../middleware/authMiddleware.js'
 import { requireRole } from '../middleware/roleMiddleware.js'
 import { listAdminUsers, listAdminWorkers, updateApproval } from '../controllers/adminController.js'
+import { getAdminWorkerPhoto } from '../controllers/workerPhotoController.js'
 
 const router = Router()
 router.use(requireAuth, requireRole('admin'))
 router.get('/users', listAdminUsers)
 router.get('/workers', listAdminWorkers)
+router.get('/workers/:id/photo', getAdminWorkerPhoto)
 router.patch('/workers/:id/approval', updateApproval)
 
 export default router

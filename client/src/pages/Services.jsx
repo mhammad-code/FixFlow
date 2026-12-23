@@ -95,7 +95,9 @@ export default function Services() {
   return (
     <main className="services-page">
       <header className="services-header">
-        <h1>Find a Professional</h1>
+        <h1 className="services-title">
+          Find a <em>Professional.</em>
+        </h1>
         <p className="theme-muted">Compare approved local professionals by service, area, rating and visit fee.</p>
       </header>
 
@@ -138,9 +140,11 @@ export default function Services() {
 
       {status === 'ready' && workers.length > 0 && (
         <>
-          <p className="services-count theme-muted" role="status">
-            Showing {workers.length} {workers.length === 1 ? 'professional' : 'professionals'}
-          </p>
+          <div className="services-meta-bar">
+            <p className="services-count" role="status">
+              Showing <strong>{workers.length}</strong> {workers.length === 1 ? 'professional' : 'professionals'}
+            </p>
+          </div>
           <ul className="featured-grid">
             {workers.map(worker => (
               <li key={worker.id}><WorkerCard worker={worker} /></li>
