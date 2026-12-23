@@ -3,12 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev:demo": "vite --mode demo --bypass-lock",
     "dev": "vite",
     "build": "vite build"
   },
   "dependencies": {
+    "axios": "^1.23.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

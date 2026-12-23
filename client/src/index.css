@@ -1,7 +1,69 @@
-/* Load Tailwind and set the base colors for FixFlow. */
+/* Set the FixFlow palette and shared account form controls. */
 @import "tailwindcss";
 
 body {
   background: #0d0d0d;
   color: #fff;
+}
+
+.auth-panel {
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+}
+
+.auth-panel input:not([type="radio"]), .auth-role, .auth-action {
+  border: 1px solid #545459;
+  border-radius: 10px;
+  background: #1d1d1f;
+  min-height: 48px;
+  width: 100%;
+}
+
+.auth-panel input:not([type="radio"]) {
+  display: block;
+  padding: 0 14px;
+  margin: 8px 0 18px;
+  font-size: 1rem;
+}
+
+.auth-panel input#password {
+  padding-right: 48px;
+  margin-bottom: 0;
+}
+
+.auth-role, .auth-action {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.auth-role, .auth-panel button {
+  cursor: pointer;
+}
+
+.auth-role:has(:checked) {
+  border-color: #ff6b00;
+  color: #ff8938;
+  background: #121212;
+}
+
+.auth-action {
+  background: #ff6b00;
+  border-color: transparent;
+  color: #101010;
+  font-size: 1rem;
+}
+
+.auth-action:hover { background: #ff8533; }
+.auth-action:disabled { opacity: 0.7; cursor: wait; }
+
+.auth-panel :focus-visible, .auth-role:has(:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-panel button, .auth-role { transition: background-color 160ms, border-color 160ms; }
 }

@@ -2,6 +2,12 @@
 import express from 'express'
 import { isDatabaseReady } from './config/db.js'
 
+import cookieParser from 'cookie-parser'
+import dashboardRoutes from './routes/dashboardRoutes.js'
+import authRoutes from './routes/authRoutes.js'
+import { checkOrigin } from './middleware/validationMiddleware.js'
+import { handleError } from './middleware/errorMiddleware.js'
+
 const app = express()
 
 function getHealth(req, res) {
@@ -15,5 +21,10 @@ function getHealth(req, res) {
 }
 
 app.get('/api/health', getHealth)
+
+app.use('/api', checkOrigin, express.json({ limit: '16kb' }), cookieParser())
+app.use('/api/auth', authRoutes)
+app.use('/api/dashboard', dashboardRoutes)
+app.use(handleError)
 
 export default app
