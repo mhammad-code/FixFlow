@@ -1,17 +1,26 @@
 # FixFlow
 
-FixFlow is a home service booking project built with React, Express and MongoDB. FF-101 currently provides a minimal React screen and an API readiness endpoint.
+FixFlow is a home service booking project built with React, Express and MongoDB. The app has a minimal React screen, an API readiness endpoint and five MongoDB models.
 
 ## Local development
 
 Use Node.js 24 and npm from the project root.
 
 1. Run `npm install` to install both workspaces.
-2. On a fresh checkout, copy [server/.env.example](server/.env.example) to `server/.env` if the local file is missing. Keep private settings out of Git. Authentication and demo passwords are reserved for later tasks.
+2. On a fresh checkout, copy [server/.env.example](server/.env.example) to `server/.env` if the local file is missing. Keep private settings out of Git. Set demo passwords before running the seed.
 3. For a normal start, run the local MongoDB service on port 27017 and leave `SKIP_DB=false`. If registered as a Windows service named MongoDB, start it from Services or run `Start-Service MongoDB` in an administrator PowerShell. The default database is `fixflow`.
 4. During installation only, set `SKIP_DB=true` to start without any database connection. Restart the development command after changing the environment file.
 5. Run `npm run dev` and open [FixFlow](http://127.0.0.1:5173). Stop both processes with Ctrl+C.
 
 Vite forwards requests under `/api` to Express on port 5000. Compare [direct health](http://127.0.0.1:5000/api/health) and [proxied health](http://127.0.0.1:5173/api/health). Both should return HTTP 503 with `DATABASE_NOT_READY` in skip mode. A connected API should return HTTP 200 with database status `ready`. A failed initial connection stops normal startup.
 
-See [progress](PROGRESS.md) for actual checks and [the viva guide](VIVA_GUIDE.md) for the code trace. Seed, testing and full production startup instructions will follow their implementation.
+See [progress](PROGRESS.md) for actual checks and [the viva guide](VIVA_GUIDE.md) for the code trace. Testing and production instructions will follow their implementation.
+
+## Local demo data
+
+The normal application uses `fixflow`. The seed writes only to `mongodb://127.0.0.1:27017/fixflow_demo`. Keep the separate `fixflow_test` database for later automated tests.
+
+1. Set `DEMO_MONGODB_URI` as shown in [server/.env.example](server/.env.example). Set three private random role passwords in `server/.env` using the `DEMO_*_PASSWORD` keys. Keep each within bcrypt's 72-byte limit. Never commit this file.
+2. Start local MongoDB and run `npm run seed` from the root. Repeat runs add missing records and preserve existing accounts, passwords and booking history.
+3. Inspect `fixflow_demo` in Compass. The accepted plumbing visit links `customer1@fixflow.example` and `plumbing@fixflow.example`. All names, areas, fees and booking details are demonstration fixtures. There are no seeded reviews.
+4. To use this isolated dataset for a later local demonstration, set `MONGODB_URI` to the demo URI and restart the app. Restore the normal URI afterward. Login is planned for FF-103.
