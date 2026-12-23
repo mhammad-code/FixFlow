@@ -305,3 +305,41 @@ Open [CustomerDashboard.jsx](client/src/pages/customer/CustomerDashboard.jsx), [
 
 - **Why compute totals on the server with `$group`?** So dashboard numbers stay exact even when a user filters the list to one status or has more than 50 bookings.
 - **Why does `completedFeesPKR` sum `booking.feePKR` instead of `workerProfile.visitFeePKR`?** Because a worker may change their fee later, and completed totals must reflect the fee agreed for each visit.
+
+## FF-301 - Worker applications, admin approval and resubmission
+
+Open [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) and [adminController.js](server/src/controllers/adminController.js) first. Only administrators can access `/api/admin/*`.
+
+1. **Review queue:** `AdminDashboard()` calls `getAdminWorkers(activeTab)` (`GET /api/admin/workers?approval=...`). `listAdminWorkers` returns worker details, completeness flag, approval status and any rejection reason.
+2. **Approve or reject:** Clicking **Approve** or submitting **Confirm Reject** calls `updateWorkerApproval` (`PATCH /api/admin/workers/:id/approval`). `updateApproval` verifies admin role via [adminRoutes.js](server/src/routes/adminRoutes.js). Approving requires a complete profile (category, city, area, fee, working days) and clears any old rejection reason. Rejecting requires a 3–300 character reason and sets `available: false`.
+3. **Resubmission:** Rejected workers see the reason on `/worker` and `/profile`. After fixing their profile, clicking **Resubmit for approval** sends `resubmit: true` to `PATCH /api/worker/profile`, moving `rejected` back to `pending`. Public queries (`GET /api/workers`, `GET /api/workers/:id`) always filter to `approval: 'approved'`.
+
+**Demo.** Sign in as `admin@fixflow.example`, open `/admin`, reject the pending worker with a short reason, then approve them once complete and search for them on `/services`.
+
+- **Can a customer call `PATCH /api/admin/workers/:id/approval` directly?** No. `requireRole('admin')` in `adminRoutes.js` rejects non-admins with HTTP `403`.
+- **Why hide pending workers on the server instead of React?** So nobody can read an unapproved profile or book them even by calling the API directly.
+
+## FF-302 - Admin monitoring, user directory and summary counts
+
+Open [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) and [adminController.js](server/src/controllers/adminController.js).
+
+1. **Totals:** `getDashboard` (`GET /api/dashboard`) counts users by role, worker profiles by approval status, and booking totals / completed visit fees across the whole database.
+2. **User directory & bookings:** `listAdminUsers` (`GET /api/admin/users`) returns only safe account fields (`name`, `email`, `role`, `createdAt`). `GET /api/bookings` returns all bookings for admins. Non-admins receive HTTP `403`.
+
+- **Are password hashes ever returned in `/api/admin/users`?** No. `.select('name email role createdAt')` explicitly excludes them.
+- **How are admin totals guaranteed accurate?** They use MongoDB `countDocuments` and `aggregate` directly on the stored collections.
+
+## FF-303 - Ratings and reviews
+
+Open [ReviewForm.jsx](client/src/components/common/ReviewForm.jsx) and [reviewController.js](server/src/controllers/reviewController.js).
+
+1. **Who can review:** Only the customer who booked a `completed` visit can submit `POST /api/bookings/:id/review`.
+2. **Rules:** `createReview` derives `customerId` and `workerId` directly from the [Booking](server/src/models/Booking.js) record, requires an integer rating `1`–`5`, and enforces one review per booking via both a lookup and the unique `bookingId` index on [Review](server/src/models/Review.js) (mapped to `409 REVIEW_EXISTS`).
+3. **Live averages:** `listWorkers` and `getWorker` in [workerController.js](server/src/controllers/workerController.js) compute ratings dynamically from `Review` records on every fetch.
+
+- **Can a customer review someone else's completed visit?** No. `booking.customerId.equals(req.user._id)` returns HTTP `403`.
+- **Can a customer leave two reviews for one visit?** No. The unique index on `Review.bookingId` blocks duplicates even on concurrent submits.
+
+## FF-304 & FF-305 - 404 route and role-guarded routing
+
+Open [App.jsx](client/src/App.jsx) and [NotFound.jsx](client/src/pages/NotFound.jsx). Every screen is wrapped in `AppShell` (shared Navbar + ThemeToggle + Footer), unknown URLs show a clean 404 page, and protected routes enforce role checks on both React and Express.

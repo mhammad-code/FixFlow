@@ -8,6 +8,11 @@ export function handleError(error, req, res, next) {
         error: { code: 'EMAIL_IN_USE', message: 'An account already uses this email.' },
       })
     }
+    if (keys.bookingId || /bookingId/.test(error.message || '')) {
+      return res.status(409).json({
+        error: { code: 'REVIEW_EXISTS', message: 'You have already reviewed this visit.' },
+      })
+    }
     if (keys.scheduledAt || keys.workerId || /workerId.*scheduledAt/.test(error.message || '')) {
       return res.status(409).json({
         error: { code: 'SLOT_TAKEN', message: 'That time slot was just booked. Please pick another time.' },

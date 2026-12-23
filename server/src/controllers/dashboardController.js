@@ -1,5 +1,6 @@
 // Return role-specific dashboard identity, booking counts and completed visit fee totals.
 import Booking from '../models/Booking.js'
+import User from '../models/User.js'
 import WorkerProfile from '../models/WorkerProfile.js'
 
 async function getBookingSummary(match) {
@@ -56,6 +57,30 @@ export async function getDashboard(req, res) {
     data.rejectionReason = profile.rejectionReason || ''
     data.counts = counts
     data.completedFeesPKR = completedFeesPKR
+  }
+
+  if (role === 'admin') {
+    const [
+      totalUsers,
+      totalCustomers,
+      totalWorkers,
+      pendingWorkers,
+      approvedWorkers,
+      rejectedWorkers,
+      bookingSummary,
+    ] = await Promise.all([
+      User.countDocuments(),
+      User.countDocuments({ role: 'customer' }),
+      User.countDocuments({ role: 'worker' }),
+      WorkerProfile.countDocuments({ approval: 'pending' }),
+      WorkerProfile.countDocuments({ approval: 'approved' }),
+      WorkerProfile.countDocuments({ approval: 'rejected' }),
+      getBookingSummary({}),
+    ])
+    data.users = { total: totalUsers, customers: totalCustomers, workers: totalWorkers }
+    data.workers = { pending: pendingWorkers, approved: approvedWorkers, rejected: rejectedWorkers }
+    data.counts = bookingSummary.counts
+    data.completedFeesPKR = bookingSummary.completedFeesPKR
   }
 
   res.set('Cache-Control', 'no-store')

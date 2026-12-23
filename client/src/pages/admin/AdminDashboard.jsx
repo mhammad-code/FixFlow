@@ -1,0 +1,341 @@
+// Let administrators monitor totals, approve or reject workers, view users and inspect bookings.
+import { useCallback, useEffect, useState } from 'react'
+import { Check, X } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { getAdminUsers, getAdminWorkers, updateWorkerApproval } from '../../api/adminApi.js'
+import { getDashboard } from '../../api/dashboardApi.js'
+import { listBookings } from '../../api/bookingApi.js'
+import StatusBadge from '../../components/common/StatusBadge.jsx'
+import BookingCard from '../../components/common/BookingCard.jsx'
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+const SECTIONS = [
+  { key: 'applications', label: 'Worker Applications' },
+  { key: 'bookings', label: 'Bookings' },
+  { key: 'users', label: 'Users' },
+]
+
+const APPROVAL_TABS = [
+  { key: 'pending', label: 'Pending' },
+  { key: 'approved', label: 'Approved' },
+  { key: 'rejected', label: 'Rejected' },
+  { key: '', label: 'All' },
+]
+
+export default function AdminDashboard() {
+  const { user, restoreSession } = useAuth()
+  const [section, setSection] = useState('applications')
+  const [summary, setSummary] = useState(null)
+  const [workers, setWorkers] = useState([])
+  const [users, setUsers] = useState([])
+  const [bookings, setBookings] = useState([])
+  const [activeTab, setActiveTab] = useState('pending')
+  const [status, setStatus] = useState('loading')
+  const [busyId, setBusyId] = useState('')
+  const [rejectingId, setRejectingId] = useState('')
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+
+  const loadSummary = useCallback(async () => {
+    try {
+      const data = await getDashboard('admin')
+      setSummary(data)
+    } catch (err) {
+      if ([401, 403].includes(err.response?.status)) restoreSession()
+    }
+  }, [restoreSession])
+
+  const loadSectionData = useCallback(async (signal) => {
+    setError('')
+    setStatus('loading')
+    try {
+      if (section === 'applications') {
+        const data = await getAdminWorkers(activeTab, signal)
+        setWorkers(data)
+      } else if (section === 'users') {
+        const data = await getAdminUsers('', signal)
+        setUsers(data)
+      } else if (section === 'bookings') {
+        const data = await listBookings(undefined, signal)
+        setBookings(data)
+      }
+      setStatus('ready')
+    } catch (err) {
+      if (signal?.aborted) return
+      if ([401, 403].includes(err.response?.status)) restoreSession()
+      else {
+        setError('Could not load admin data. Please retry.')
+        setStatus('error')
+      }
+    }
+  }, [section, activeTab, restoreSession])
+
+  useEffect(() => {
+    loadSummary()
+  }, [loadSummary])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    loadSectionData(controller.signal)
+    return () => controller.abort()
+  }, [loadSectionData])
+
+  async function handleApprove(workerId) {
+    setBusyId(workerId)
+    setError('')
+    try {
+      await updateWorkerApproval(workerId, { approval: 'approved' })
+      await Promise.all([loadSummary(), loadSectionData()])
+    } catch (err) {
+      setError(err.response?.data?.error?.message || 'Could not approve worker.')
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function handleRejectSubmit(event, workerId) {
+    event.preventDefault()
+    setBusyId(workerId)
+    setError('')
+    try {
+      await updateWorkerApproval(workerId, { approval: 'rejected', rejectionReason: reason })
+      setRejectingId('')
+      setReason('')
+      await Promise.all([loadSummary(), loadSectionData()])
+    } catch (err) {
+      setError(err.response?.data?.error?.message || 'Could not reject worker.')
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  return (
+    <main className="dashboard-page">
+      <header className="dashboard-header">
+        <div>
+          <h1>Admin Dashboard</h1>
+          <p className="theme-muted">Signed in as {user?.name}. Manage worker approvals, users and bookings.</p>
+        </div>
+        <div className="filter-tabs" role="tablist" aria-label="Admin sections">
+          {SECTIONS.map(item => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={section === item.key}
+              className={section === item.key ? 'filter-tab is-active' : 'filter-tab'}
+              onClick={() => {
+                setSection(item.key)
+                setRejectingId('')
+                setReason('')
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <section className="stat-grid" aria-label="Platform summary">
+        <article className="stat-card">
+          <span>Total users</span>
+          <strong>{summary?.users?.total ?? 0}</strong>
+        </article>
+        <article className="stat-card">
+          <span>Pending workers</span>
+          <strong>{summary?.workers?.pending ?? 0}</strong>
+        </article>
+        <article className="stat-card">
+          <span>Approved workers</span>
+          <strong>{summary?.workers?.approved ?? 0}</strong>
+        </article>
+        <article className="stat-card">
+          <span>Total bookings</span>
+          <strong>{summary?.counts?.total ?? 0}</strong>
+        </article>
+        <article className="stat-card stat-highlight">
+          <span>Completed fees</span>
+          <strong>PKR {(summary?.completedFeesPKR ?? 0).toLocaleString('en-PK')}</strong>
+        </article>
+      </section>
+
+      {section === 'applications' && (
+        <section className="detail-card">
+          <div className="dashboard-section-head">
+            <h2>Worker applications</h2>
+            <div className="filter-tabs" role="tablist" aria-label="Filter applications by approval status">
+              {APPROVAL_TABS.map(tab => (
+                <button
+                  key={tab.key || 'all'}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.key}
+                  className={activeTab === tab.key ? 'filter-tab is-active' : 'filter-tab'}
+                  onClick={() => {
+                    setActiveTab(tab.key)
+                    setRejectingId('')
+                    setReason('')
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {error && <p className="theme-alert text-sm mt-4" role="alert">{error}</p>}
+          {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading applications...</p>}
+          {status === 'error' && (
+            <button type="button" className="filter-reset mt-3" onClick={() => loadSectionData()}>Retry</button>
+          )}
+          {status === 'ready' && workers.length === 0 && (
+            <p className="theme-muted mt-4">No {activeTab || ''} worker applications found.</p>
+          )}
+
+          {status === 'ready' && workers.length > 0 && (
+            <ul className="booking-list mt-4">
+              {workers.map(worker => {
+                const days = worker.availableWeekdays.length
+                  ? worker.availableWeekdays.slice().sort((a, b) => a - b).map(d => WEEKDAYS[d]).join(', ')
+                  : 'Not set'
+                const isRejecting = rejectingId === worker.id
+
+                return (
+                  <li key={worker.id} className="booking-card">
+                    <div className="booking-card-top">
+                      <div>
+                        <strong>{worker.name}</strong>
+                        <span className="theme-muted text-sm"> &middot; {worker.email}</span>
+                        <p className="theme-muted text-sm mt-1">
+                          {worker.profession || '[No service set]'}
+                          {' '}&middot; {[worker.area, worker.city].filter(Boolean).join(', ') || '[No location set]'}
+                          {' '}&middot; {worker.visitFeePKR != null ? `PKR ${worker.visitFeePKR.toLocaleString('en-PK')}` : '[No fee]'}
+                        </p>
+                        <p className="theme-muted text-sm mt-1">
+                          Days: {days} &middot; {worker.complete ? 'Profile complete' : 'Profile incomplete'}
+                        </p>
+                        {worker.bio && <p className="text-sm mt-1">{worker.bio}</p>}
+                        {worker.approval === 'rejected' && worker.rejectionReason && (
+                          <p className="theme-alert text-sm mt-2">Reason: {worker.rejectionReason}</p>
+                        )}
+                      </div>
+                      <StatusBadge status={worker.approval} />
+                    </div>
+
+                    {!isRejecting ? (
+                      <div className="booking-card-actions">
+                        <span className="theme-muted text-sm">
+                          Availability: {worker.available ? 'ON' : 'OFF'}
+                        </span>
+                        <div className="booking-action-group">
+                          {worker.approval !== 'approved' && (
+                            <button
+                              type="button"
+                              className="booking-btn-primary"
+                              disabled={busyId === worker.id}
+                              onClick={() => handleApprove(worker.id)}
+                            >
+                              <Check size={14} className="inline mr-1" aria-hidden="true" />
+                              {busyId === worker.id ? 'Saving...' : 'Approve'}
+                            </button>
+                          )}
+                          {worker.approval !== 'rejected' && (
+                            <button
+                              type="button"
+                              className="booking-btn-secondary"
+                              disabled={busyId === worker.id}
+                              onClick={() => {
+                                setRejectingId(worker.id)
+                                setReason(worker.rejectionReason || '')
+                                setError('')
+                              }}
+                            >
+                              <X size={14} className="inline mr-1" aria-hidden="true" />
+                              Reject
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <form className="admin-reject-form" onSubmit={event => handleRejectSubmit(event, worker.id)}>
+                        <label htmlFor={`reason-${worker.id}`}>Rejection reason</label>
+                        <input
+                          id={`reason-${worker.id}`}
+                          type="text"
+                          minLength={3}
+                          maxLength={300}
+                          placeholder="Explain what the worker needs to update..."
+                          value={reason}
+                          onChange={event => setReason(event.target.value)}
+                          required
+                        />
+                        <div className="booking-action-group">
+                          <button type="submit" className="booking-btn-primary" disabled={busyId === worker.id}>
+                            {busyId === worker.id ? 'Rejecting...' : 'Confirm Reject'}
+                          </button>
+                          <button
+                            type="button"
+                            className="booking-btn-secondary"
+                            onClick={() => {
+                              setRejectingId('')
+                              setReason('')
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {section === 'bookings' && (
+        <section className="detail-card">
+          <h2>All bookings</h2>
+          {error && <p className="theme-alert text-sm mt-4" role="alert">{error}</p>}
+          {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading bookings...</p>}
+          {status === 'ready' && bookings.length === 0 && (
+            <p className="theme-muted mt-4">No bookings found yet.</p>
+          )}
+          {status === 'ready' && bookings.length > 0 && (
+            <ul className="booking-list mt-4">
+              {bookings.map(item => (
+                <BookingCard key={item.id} booking={item} role="admin" />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {section === 'users' && (
+        <section className="detail-card">
+          <h2>Users directory</h2>
+          {error && <p className="theme-alert text-sm mt-4" role="alert">{error}</p>}
+          {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading users...</p>}
+          {status === 'ready' && users.length === 0 && (
+            <p className="theme-muted mt-4">No users found.</p>
+          )}
+          {status === 'ready' && users.length > 0 && (
+            <ul className="booking-list mt-4">
+              {users.map(account => (
+                <li key={account.id} className="booking-card-top booking-card">
+                  <div>
+                    <strong>{account.name}</strong>
+                    <p className="theme-muted text-sm">{account.email}</p>
+                  </div>
+                  <StatusBadge status={account.role} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </main>
+  )
+}

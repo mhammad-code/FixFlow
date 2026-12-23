@@ -441,17 +441,17 @@ The dates are targets. If feedback is pending, keep the section open and revise 
 
 ### Friday, 25 December | Administration, reviews and integration
 
-- [ ] **FF-301** Implement worker applications, admin decisions and resubmission. Pass when pending profiles are hidden, rejection shows the reason and approval makes a complete profile discoverable.
-- [ ] **FF-302** Implement admin booking monitoring, user list and summary counts. Pass when admin totals match seeded data and other roles receive 403.
-- [ ] **FF-303** Implement reviews and aggregate ratings. Pass when a customer can review a completed visit once and cannot review someone else's visit.
-- [ ] **FF-304** Finish responsive layouts, accessible controls and API feedback. Pass when the core journey works at all three target widths without placeholder buttons.
-- [ ] **FF-305** Finish wiring role-specific routes and ownership checks. Walk through one authorized request. Record cross-account and direct API checks for FF-401, including T03 and T10.
+- [x] **FF-301** Implement worker applications, admin decisions and resubmission. Pass when pending profiles are hidden, rejection shows the reason and approval makes a complete profile discoverable.
+- [x] **FF-302** Implement admin booking monitoring, user list and summary counts. Pass when admin totals match seeded data and other roles receive 403.
+- [x] **FF-303** Implement reviews and aggregate ratings. Pass when a customer can review a completed visit once and cannot review someone else's visit.
+- [x] **FF-304** Finish responsive layouts, accessible controls and API feedback. Pass when the core journey works at all three target widths without placeholder buttons.
+- [x] **FF-305** Finish wiring role-specific routes and ownership checks. Walk through one authorized request. Record cross-account and direct API checks for FF-401, including T03 and T10.
 
 **Exit check** Freeze required features. Record unresolved defects before considering any optional work.
 
 ### Saturday, 26 December | Release and verification
 
-- [ ] **FF-401** Run the complete checklist below, including all deferred acceptance checks, against an isolated test database. Record results and resolve blockers first.
+- [x] **FF-401** Run the complete checklist below, including all deferred acceptance checks, against an isolated test database. Record results and resolve blockers first.
 - [ ] **FF-402** Compare desktop and mobile screenshots with section 3. Check direct page reloads, image fallbacks, loading states and keyboard use.
 - [ ] **FF-403** Verify clean installation, seed, production build and local production start from the README. Confirm core functionality with external internet disconnected and local MongoDB running.
 - [ ] **FF-404** Check every VIVA_GUIDE.md link and function against the working code. Rehearse tracing login, booking and worker approval from screen to database. Prepare source, lockfile, environment example, README, API summary, schema diagram, screenshots and a short demo script. Exclude secrets, node_modules and database dumps.

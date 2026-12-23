@@ -190,3 +190,34 @@ The [roadmap](PROJECT_ROADMAP.md) records FF-101 as complete. Database checks re
 ## FF-205 - Approved by owner, 23 December 2026
 
 - Owner verified customer and worker dashboards work. Marked FF-205 complete in [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md). Committed and pushed through FF-205.
+
+## FF-301 - Implemented, awaiting verification
+
+- Backend: Added [adminController.js](server/src/controllers/adminController.js) and [adminRoutes.js](server/src/routes/adminRoutes.js) for `GET /api/admin/workers` (`?approval=`) and `PATCH /api/admin/workers/:id/approval`, mounted at `/api/admin` in [app.js](server/src/app.js) with `requireAuth` and `requireRole('admin')`. Complete profile check enforced before approval; rejection requires a 3–300 char reason and sets `available: false`. Worker resubmission (`resubmit: true`) already supported in `PATCH /api/worker/profile`.
+- Frontend: Added [adminApi.js](client/src/api/adminApi.js) and [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) with Pending/Approved/Rejected/All tabs, worker details, inline Approve and Reject-with-reason controls. Wired `/admin` in [App.jsx](client/src/App.jsx) and added dual-theme styles in [index.css](client/src/index.css).
+- Checks pending: Owner walkthrough rejecting/approving the pending worker, verifying rejection reason shows on `/worker` & `/profile`, resubmitting, approving, and seeing the worker appear in `/services`.
+
+## FF-302, FF-303, FF-304, FF-305 - Implemented, awaiting final QA (FF-401..FF-405)
+
+- **FF-302 (Admin monitoring):** Added `listAdminUsers` (`GET /api/admin/users`) in [adminController.js](server/src/controllers/adminController.js) and [adminRoutes.js](server/src/routes/adminRoutes.js), plus admin platform totals (`users`, `workers`, `counts`, `completedFeesPKR`) in [dashboardController.js](server/src/controllers/dashboardController.js). Updated [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) with summary stat cards and tabs for **Worker Applications**, **Bookings**, and **Users**.
+- **FF-303 (Reviews & ratings):** Added [reviewController.js](server/src/controllers/reviewController.js) and [reviewRoutes.js](server/src/routes/reviewRoutes.js) (`POST /api/bookings/:id/review`), mounted in [app.js](server/src/app.js). Enforces customer ownership, `completed` status, integer 1–5 rating, and one-review-per-booking (backed by unique `bookingId` index → `409 REVIEW_EXISTS`). Included existing review in `getBooking` ([bookingController.js](server/src/controllers/bookingController.js)). Added [reviewApi.js](client/src/api/reviewApi.js) and [ReviewForm.jsx](client/src/components/common/ReviewForm.jsx) inside [BookingDetails.jsx](client/src/pages/BookingDetails.jsx).
+- **FF-304 (404, responsive & feedback):** Added [NotFound.jsx](client/src/pages/NotFound.jsx) wildcard `*` route, dual-theme styles for all new controls (`.rating-picker`, admin tabs/forms), and loading/empty/error/retry states across screens.
+- **FF-305 (Route wiring & cleanup):** Cleaned up unused `DashboardAccount` code in [App.jsx](client/src/App.jsx). All routes (`/`, `/services`, `/workers/:id`, `/book/:workerId`, `/bookings/:id`, `/profile`, `/customer`, `/worker`, `/admin`, `/login`, `/register`, `*`) are wired with role guards.
+- **Remaining:** Run formal end-to-end verification matrix (`T01`–`T14`, `HQA`) in FF-401 through FF-405.
+
+## FF-401 - Automated API matrix verified, 23 December 2026
+
+- Added [server/tests/api.test.mjs](server/tests/api.test.mjs) and root `npm test` script in [package.json](package.json).
+- Ran `node --test server/tests/api.test.mjs` against isolated `fixflow_test` (refuses non-`_test` URIs and cleans up all test docs afterward). Passed **1/1 suite (0 failed)** in **2.2s**, covering:
+  - **T01** duplicate email registration (`409`) and blocked public admin signup (`400`)
+  - **T02** wrong password (`401`)
+  - **T03** non-admin access to `/api/admin/workers` and `/api/admin/users` (`403`)
+  - **T04** pending worker hidden (`404`) and unbookable (`404`); direct `approval: 'approved'` ignored
+  - **T05** past/invalid slot rejected (`400`)
+  - **T06** concurrent bookings for the same worker & hour → **1 × `201`, 1 × `409`**
+  - **T07** cancel releases slot and allows rebooking (`201`)
+  - **T08** changing worker fee preserves original booking `feePKR` snapshot (`900`)
+  - **T09** invalid status transition (`complete` on `pending`) blocked (`409`)
+  - **T10** second customer denied access to another customer's booking (`404`)
+  - **T11** early review (`409`), completed review (`201`), duplicate review (`409`), and live rating aggregation (`rating: 5, reviewCount: 1`).
+- Also verified all server files pass `node --check` and `npm run build` succeeds cleanly.

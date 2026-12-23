@@ -1570,3 +1570,36 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
+
+.admin-reject-form {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+}
+
+.admin-reject-form label {
+  font-size: 0.85rem;
+  font-weight: var(--medium-weight);
+}
+
+.admin-reject-form input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 0 12px;
+  font-size: 0.9375rem;
+}
+
+.rating-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rating-picker .slot-button {
+  min-width: 56px;
+}

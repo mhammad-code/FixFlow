@@ -1,6 +1,7 @@
 // Create validated customer bookings and return role-scoped booking lists.
 import mongoose from 'mongoose'
 import Booking from '../models/Booking.js'
+import Review from '../models/Review.js'
 import WorkerProfile from '../models/WorkerProfile.js'
 import {
   getKarachiDateString,
@@ -177,6 +178,9 @@ export async function getBooking(req, res) {
 
   // Workers only see exact address and customer phone after accepting the request.
   const canSeePrivateContact = isCustomer || isAdmin || (isWorker && WORKER_CONTACT_STATUSES.includes(booking.status))
+  const review = booking.status === 'completed'
+    ? await Review.findOne({ bookingId: booking._id }).select('rating comment createdAt').lean()
+    : null
 
   res.json({
     data: {
@@ -194,6 +198,12 @@ export async function getBooking(req, res) {
       status: booking.status,
       slotHeld: booking.slotHeld,
       overdue: booking.status === 'pending' && new Date(booking.scheduledAt).getTime() <= Date.now(),
+      review: review ? {
+        id: review._id,
+        rating: review.rating,
+        comment: review.comment,
+        createdAt: review.createdAt,
+      } : null,
       history: (booking.history || []).map(entry => ({
         status: entry.status,
         actorName: entry.actorId?.name || 'User',

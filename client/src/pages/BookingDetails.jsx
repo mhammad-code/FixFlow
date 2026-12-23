@@ -1,10 +1,11 @@
 // Display one booking's full details, privacy-aware contact info, timeline and allowed actions.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, MapPin, Phone } from 'lucide-react'
+import { ArrowLeft, CalendarDays, MapPin, Phone, Star } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getBooking, updateBookingStatus } from '../api/bookingApi.js'
 import StatusBadge from '../components/common/StatusBadge.jsx'
+import ReviewForm from '../components/common/ReviewForm.jsx'
 
 const PKT_FORMAT = new Intl.DateTimeFormat('en-PK', {
   timeZone: 'Asia/Karachi',
@@ -174,6 +175,28 @@ export default function BookingDetails() {
           </div>
         )}
       </section>
+
+      {booking.status === 'completed' && (
+        <section className="detail-card">
+          <h2>Review</h2>
+          {booking.review ? (
+            <div className="mt-3">
+              <span className="worker-rating">
+                <Star size={16} fill="currentColor" aria-hidden="true" />
+                {booking.review.rating}/5
+              </span>
+              <p className="profile-bio">{booking.review.comment}</p>
+            </div>
+          ) : user?.role === 'customer' ? (
+            <ReviewForm
+              bookingId={booking.id}
+              onSubmitted={review => setBooking(prev => ({ ...prev, review }))}
+            />
+          ) : (
+            <p className="theme-muted mt-2">No review submitted yet.</p>
+          )}
+        </section>
+      )}
 
       <section className="detail-card">
         <h2>Status timeline</h2>

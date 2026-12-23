@@ -8,6 +8,8 @@ import userRoutes from './routes/userRoutes.js'
 import categoryRoutes from './routes/categoryRoutes.js'
 import dashboardRoutes from './routes/dashboardRoutes.js'
 import bookingRoutes from './routes/bookingRoutes.js'
+import reviewRoutes from './routes/reviewRoutes.js'
+import adminRoutes from './routes/adminRoutes.js'
 import authRoutes from './routes/authRoutes.js'
 import { requireAuth } from './middleware/authMiddleware.js'
 import { requireRole } from './middleware/roleMiddleware.js'
@@ -38,6 +40,8 @@ app.use('/api/categories', categoryRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/dashboard', dashboardRoutes)
 app.use('/api/bookings', bookingRoutes)
+app.use('/api/bookings', reviewRoutes)
+app.use('/api/admin', adminRoutes)
 app.use(handleError)
 
 export default app
