@@ -18,10 +18,14 @@ async function serveProductionClient() {
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'API route not found.' } })
   })
+  // Vite emits fingerprinted filenames in this directory.
+  app.use('/assets', express.static(join(clientDirectory, 'assets'), { index: false, immutable: true, maxAge: '1y' }))
   app.use(express.static(clientDirectory, { index: false, redirect: false }))
   // A direct React route reload needs the entry page. Missing assets should return 404.
   app.get('/{*page}', (req, res, next) => {
-    if (extname(req.path) || !req.accepts('html')) return next()
+    if (req.params.page?.some(segment => segment.startsWith('.')) || extname(req.path) || !req.accepts('html')) {
+      return next()
+    }
     res.set('Cache-Control', 'no-cache').sendFile(indexFile)
   })
 }
@@ -45,6 +49,10 @@ async function startServer() {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('Set PORT in server/.env to a valid port number.')
   }
+  const host = process.env.NODE_ENV === 'production' ? process.env.BIND_HOST || '127.0.0.1' : '127.0.0.1'
+  if (!['127.0.0.1', '0.0.0.0'].includes(host)) {
+    throw new Error('Set BIND_HOST to 127.0.0.1 or 0.0.0.0.')
+  }
   if (process.env.NODE_ENV === 'production') await serveProductionClient()
 
   if (!demo && process.env.SKIP_DB === 'true' && process.env.NODE_ENV !== 'production') {
@@ -58,12 +66,12 @@ async function startServer() {
     }
   }
 
-  app.listen(port, '127.0.0.1', (error) => {
+  app.listen(port, host, (error) => {
     if (error) {
       console.error('Cannot start API:', error.code)
       process.exit(1)
     }
-    console.log('FixFlow API running at http://127.0.0.1:' + port)
+    console.log(`FixFlow API listening on ${host}:${port}`)
   })
 }
 

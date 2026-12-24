@@ -265,12 +265,14 @@ Open [WorkerProfile.jsx](client/src/pages/WorkerProfile.jsx) or [BookService.jsx
 
 Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/src/components/common/FilterBar.jsx) first. Anyone can search and filter approved workers on `/services`.
 
-1. **URL state:** `Services()` reads `q`, `category`, `city`, `area`, `minRating`, `maxFee` and `sort` from `useSearchParams()`. Changing any filter updates the URL query string immediately, so reloading the page or sharing the link preserves the exact filters.
-2. **API call:** `Services()` loads dropdown options from `getCategories()` (`GET /api/categories`) and fetches matching workers using `getWorkers(params, signal)` in [workerApi.js](client/src/api/workerApi.js) (`GET /api/workers`).
+1. **URL state:** `Services()` reads filters and page from `useSearchParams()`. `changePage` preserves the filters in the URL. `handleFilterChange` resets the page when the search changes.
+2. **API call:** `Services()` loads dropdown options from `getCategories()` (`GET /api/categories`) and fetches matching workers and pagination metadata using `getWorkerPage(params, signal)` in [workerApi.js](client/src/api/workerApi.js) (`GET /api/workers`).
 3. **Server filtering:** `listWorkers` in [workerController.js](server/src/controllers/workerController.js) escapes user search text with `escapeRegex`, applies `$match` filters for approved/available profiles, city, area, fee, category slug and search term, computes ratings from [Review](server/src/models/Review.js), applies `minRating` and `sort`, and returns `{ data, meta }` using `$facet`.
 4. **States:** React shows loading, error with **Retry**, empty state with **Reset filters**, or the responsive `<WorkerCard />` grid with result count. Styling uses existing Dark and Warm Cream CSS variables.
 
 **Demo.** Click a service card on the homepage (for example `Plumber`), add a city (`Lahore`) and max fee (`1000`), switch sort to `Fee: Low to high`, refresh the page to show filters persist, then click **Reset**.
+
+- **Why does the page reset after changing a filter?** The new search can return fewer pages. Starting at page one shows its first available results.
 
 - **Why keep filters in the URL?** Refreshing the browser, clicking Back, or sharing a link keeps the exact search results without extra storage.
 - **Why escape search text before creating a `RegExp`?** So special characters like `(` or `.` cannot crash the regex or change the query unexpectedly.

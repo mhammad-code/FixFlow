@@ -2927,6 +2927,14 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   font-variant-numeric: tabular-nums;
 }
 
+.services-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .services-state { padding-block: 18px; }
 
 .services-page :focus-visible {

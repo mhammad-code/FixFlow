@@ -1,8 +1,8 @@
 // Display the searchable, filterable directory of approved professionals.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getCategories } from '../api/categoryApi.js'
-import { getWorkers } from '../api/workerApi.js'
+import { getWorkerPage } from '../api/workerApi.js'
 import FilterBar from '../components/common/FilterBar.jsx'
 import WorkerCard from '../components/common/WorkerCard.jsx'
 
@@ -20,8 +20,12 @@ export default function Services() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [categories, setCategories] = useState([])
   const [workers, setWorkers] = useState([])
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 })
   const [status, setStatus] = useState('loading')
   const [retryKey, setRetryKey] = useState(0)
+  const headingRef = useRef(null)
+  const requestedPage = Number(searchParams.get('page'))
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
 
   const filters = useMemo(() => ({
     q: searchParams.get('q') || '',
@@ -57,7 +61,7 @@ export default function Services() {
     const controller = new AbortController()
     setStatus('loading')
 
-    const params = {}
+    const params = { page }
     if (filters.q.trim()) params.q = filters.q.trim()
     if (filters.category) params.category = filters.category
     if (filters.city.trim()) params.city = filters.city.trim()
@@ -66,9 +70,18 @@ export default function Services() {
     if (filters.maxFee) params.maxFee = filters.maxFee
     if (filters.sort && filters.sort !== 'rating') params.sort = filters.sort
 
-    getWorkers(params, controller.signal)
-      .then(data => {
+    getWorkerPage(params, controller.signal)
+      .then(({ data, meta }) => {
+        if (controller.signal.aborted) return
+        if (page > meta.pages) {
+          const next = new URLSearchParams(searchParams)
+          if (meta.pages === 1) next.delete('page')
+          else next.set('page', String(meta.pages))
+          setSearchParams(next, { replace: true })
+          return
+        }
         setWorkers(data)
+        setPagination(meta)
         setStatus('ready')
       })
       .catch(() => {
@@ -76,7 +89,16 @@ export default function Services() {
       })
 
     return () => controller.abort()
-  }, [filters, retryKey])
+  }, [filters, page, retryKey, searchParams, setSearchParams])
+
+  function changePage(nextPage) {
+    const params = new URLSearchParams(searchParams)
+    if (nextPage === 1) params.delete('page')
+    else params.set('page', String(nextPage))
+    setSearchParams(params)
+    headingRef.current?.focus({ preventScroll: true })
+    headingRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
+  }
 
   function handleFilterChange(next) {
     const params = new URLSearchParams()
@@ -95,7 +117,7 @@ export default function Services() {
   return (
     <main className="services-page">
       <header className="services-header">
-        <h1 className="services-title">
+        <h1 className="services-title" ref={headingRef} tabIndex={-1}>
           Find a <em>Professional.</em>
         </h1>
         <p className="theme-muted">Compare approved local professionals by service, area, rating and visit fee.</p>
@@ -142,7 +164,7 @@ export default function Services() {
         <>
           <div className="services-meta-bar">
             <p className="services-count" role="status">
-              Showing <strong>{workers.length}</strong> {workers.length === 1 ? 'professional' : 'professionals'}
+              Showing <strong>{(pagination.page - 1) * pagination.limit + 1}–{(pagination.page - 1) * pagination.limit + workers.length}</strong> of {pagination.total}
             </p>
           </div>
           <ul className="featured-grid">
@@ -150,6 +172,15 @@ export default function Services() {
               <li key={worker.id}><WorkerCard worker={worker} /></li>
             ))}
           </ul>
+          {pagination.pages > 1 && (
+            <nav className="services-pagination" aria-label="Professionals pages">
+              <button className="booking-btn-secondary" type="button" disabled={pagination.page === 1}
+                onClick={() => changePage(pagination.page - 1)}>Previous</button>
+              <span className="theme-muted" role="status">Page {pagination.page} of {pagination.pages}</span>
+              <button className="booking-btn-secondary" type="button" disabled={pagination.page === pagination.pages}
+                onClick={() => changePage(pagination.page + 1)}>Next</button>
+            </nav>
+          )}
         </>
       )}
     </main>

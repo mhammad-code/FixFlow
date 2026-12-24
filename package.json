@@ -6,6 +6,7 @@
   "scripts": {
     "dev:demo": "concurrently -k -n client,server \"npm run dev:demo -w client\" \"npm run dev:demo -w server\"",
     "seed": "npm run seed -w server",
+    "bootstrap:deployment": "npm run bootstrap:deployment -w server",
     "dev": "concurrently -k -n client,server \"npm run dev -w client\" \"npm run dev -w server\"",
     "build": "npm run build -w client",
     "start": "npm start -w server",

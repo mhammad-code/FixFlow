@@ -5,8 +5,13 @@ export async function getWorkers(paramsOrSignal, maybeSignal) {
   const isSignal = paramsOrSignal && typeof paramsOrSignal.aborted === 'boolean'
   const params = isSignal ? undefined : paramsOrSignal
   const signal = isSignal ? paramsOrSignal : maybeSignal
+  const { data } = await getWorkerPage(params, signal)
+  return data
+}
+
+export async function getWorkerPage(params, signal) {
   const response = await http.get('/workers', { params, signal })
-  return response.data.data
+  return response.data
 }
 
 export async function getWorker(id, signal) {

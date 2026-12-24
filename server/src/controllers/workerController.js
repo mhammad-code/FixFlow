@@ -56,8 +56,9 @@ export async function listWorkers(req, res) {
     ? Number(req.query.maxFee)
     : null
 
-  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
   const limit = Math.min(24, Math.max(1, Number.parseInt(req.query.limit, 10) || 12))
+  const requestedPage = Number.parseInt(req.query.page, 10)
+  const page = requestedPage > 0 && Number.isSafeInteger(requestedPage * limit) ? requestedPage : 1
 
   // The fixture prefix should not affect alphabetical ties in the demo.
   const sortName = WorkerProfile.db.name === 'fixflow_demo'

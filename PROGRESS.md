@@ -652,3 +652,10 @@ UI-14 and role-aware navigation approved by owner (`yes next]`). Completed the f
 - [authController.js](server/src/controllers/authController.js) runs a bcrypt comparison for unknown accounts at the same cost used for new account hashes. The generic failure stays the same, and only an existing account can receive a session. Timing itself was not benchmarked.
 - Changed the personal and worker profile updates to `returnDocument: 'after'`. The [API suite](server/tests/api.test.mjs) now checks matching failure responses and a personal-profile update and reread. It passed in development and production modes with `--trace-warnings` and no deprecation output.
 - Staged [securityMiddleware.js](server/src/middleware/securityMiddleware.js) locally. The release commit and deployment remain pending.
+
+## Render and Atlas deployment preparation
+
+- [server.js](server/src/server.js) accepts a production bind address, preserves local loopback startup, caches fingerprinted Vite assets immutably, and returns 404 for dotfile routes. [bootstrapDeployment.js](server/src/scripts/bootstrapDeployment.js) requires the explicitly named deployment database and provisions its catalog and first admin without loading demo records.
+- [Services.jsx](client/src/pages/Services.jsx) adds URL-backed pagination, preserves filters on page changes and resets paging when filters change. Mobile Chrome reached all 50 fixture profiles and recovered from a deep link to an out-of-range page.
+- Production build and the API suite passed. A disposable local production process verified all-interface binding, health, immutable assets, SPA deep links and dotfile 404s. An isolated bootstrap verified database selection, six categories, one administrator and safe repeat runs.
+- [Deployment instructions](README.md#hosted-deployment-on-render-with-mongodb-atlas) cover staging, secrets, database provisioning and custom DNS. Actual hosted HTTPS, proxy settings, backup restore, photo rights and mixed traffic capacity still require verification before the public site launch.

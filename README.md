@@ -33,6 +33,17 @@ When a trusted reverse proxy terminates HTTPS, set `TRUSTED_PROXY` to its known 
 
 For an offline viva with seeded accounts, run `npm.cmd run seed` once during setup and use `npm.cmd run dev:demo` with local MongoDB. Open the demo at port 5174. After setup, the demo uses local assets and MongoDB. To run a production build with demo data, set `MONGODB_URI` for that process to the same local URI as `DEMO_MONGODB_URI` and sign in with a seeded account.
 
+## Hosted deployment on Render with MongoDB Atlas
+
+1. Create a staging database and a separate live database. Create database users scoped to the corresponding databases, allow the hosting service's outbound network access, and use the Atlas connection string with the database name in its path.
+2. Run the bootstrap once per database from a trusted machine with access to Atlas. Put `NODE_ENV=production`, `MONGODB_URI`, `BOOTSTRAP_DB_NAME`, `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in a private, Git-ignored `server/.env.bootstrap` file. The database name must match the URI path. Use a unique admin password of at least 16 characters and at most 72 bytes. From the repo root, run `npm run bootstrap:deployment`. The command adds missing categories and creates the first admin while preserving existing accounts and category settings. Keep the credentials in a password manager and remove the temporary env file afterward.
+3. Create a Render Node Web Service from the GitHub `main` branch once the prepared commit is there. Leave Root Directory at the repository root, select Node 24, use `npm ci --include=dev && npm run build` as the build command, `npm start` as the start command, and `/api/health` as the health-check path.
+4. In the Render service environment, configure `NODE_ENV=production`, `BIND_HOST=0.0.0.0`, `MONGODB_URI`, a unique `JWT_SECRET` of at least 32 random characters, and `CLIENT_ORIGIN` as the exact HTTPS site origin with no trailing slash. Use the `PORT` supplied by Render. Keep the bootstrap variables out of the running service. Review the actual reverse proxy before setting `TRUSTED_PROXY`.
+5. Verify staging login, logout revocation, all roles, directory paging, worker approval, booking and review flows, and direct route reloads. Verify HTTP to HTTPS redirects, private no-store responses, proxy rate-limit behavior, alerts and restore from a backup. Confirm service photo rights before the site launch. Load-test the hosted service before scaling beyond one instance, and plan shared quota storage or gateway limits for multiple instances.
+6. Add the custom domain in Render, point its DNS at the records Render supplies, and verify HTTPS. Update `CLIENT_ORIGIN` to the canonical HTTPS domain and repeat login, booking and refresh checks there. Record the deployed commit and keep the prior working release available for rollback.
+
+[Render web services](https://render.com/docs/web-services) · [Render custom domains](https://render.com/docs/custom-domains) · [Atlas connectivity](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/)
+
 ## Local demo data
 
 The normal application uses `fixflow`. The seed writes only to `mongodb://127.0.0.1:27017/fixflow_demo`. For the API suite, run `npm.cmd test` with local MongoDB running and `TEST_MONGODB_URI` unset. Each run creates and removes its own temporary `fixflow_test_…` database.

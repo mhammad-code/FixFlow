@@ -6,15 +6,7 @@ import User from '../models/User.js'
 import Category from '../models/Category.js'
 import WorkerProfile from '../models/WorkerProfile.js'
 import Booking from '../models/Booking.js'
-
-const services = [
-  ['electrical', 'Electrician', 'Zap'],
-  ['plumbing', 'Plumber', 'Wrench'],
-  ['ac-repair', 'AC Repair', 'Snowflake'],
-  ['carpentry', 'Carpenter', 'Hammer'],
-  ['painting', 'Painter', 'PaintRoller'],
-  ['cleaning', 'Cleaning', 'Sparkles'],
-]
+import { seedCategories } from './seedCategories.js'
 
 function checkDemoSettings() {
   const uri = process.env.DEMO_MONGODB_URI
@@ -107,9 +99,7 @@ async function seedAcceptedVisit(customer, plumber) {
 
 async function seedDemo() {
   await connectDatabase(checkDemoSettings())
-  for (const [slug, name, iconKey] of services) {
-    if (!await Category.exists({ slug })) await Category.create({ slug, name, iconKey })
-  }
+  await seedCategories()
 
   await seedUser('admin', 'Demo Admin', 'admin')
   const customer = await seedUser('customer1', 'Demo Sana', 'customer')

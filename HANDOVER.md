@@ -21,7 +21,7 @@
 
 > The signup Customer option uses the Lucide `UserRound` person icon in [Register.jsx](client/src/pages/auth/Register.jsx).
 
-> The [release audit](PROGRESS.md#release-audit-with-50-worker-fixtures) verified the current local build and found a directory blocker. The API paginates correctly, but the UI only shows the first 12 results. Add browser pagination before public release, then verify the hosting and staging load gates.
+> The [deployment preparation](PROGRESS.md#render-and-atlas-deployment-preparation) adds hosted binding, a database bootstrap and directory pagination. Chrome reached all 50 test workers. The [Render and Atlas steps](README.md#hosted-deployment-on-render-with-mongodb-atlas) still need to be run on staging.
 
 ## Mandatory Startup Reading Order
 
@@ -46,7 +46,7 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
 | **Current active task** | FF-403 passed. T01–T14 and HQA have recorded verification. |
 | **Pending approval** | Start FF-404 viva rehearsal and submission materials. |
 | **Git snapshot** | The owner requested that the current redesign, worker profile requirements and documentation be committed and pushed to the existing GitHub remote on the feature branch. |
-| **Exact next task** | Add directory pagination and verify that all pages are reachable in Chrome with more than 12 workers. Continue to hosting and staging checks afterward. FF-404 remains deferred. |
+| **Exact next task** | Commit and push the deployment preparation with owner approval, then connect staging Render and Atlas and verify the hosted flows. FF-404 remains deferred. |
 
 ---
 

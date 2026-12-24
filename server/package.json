@@ -5,6 +5,7 @@
   "scripts": {
     "dev:demo": "node --watch --env-file=.env src/server.js --demo",
     "seed": "node --env-file=.env src/scripts/seed.js",
+    "bootstrap:deployment": "node --env-file-if-exists=.env.bootstrap src/scripts/bootstrapDeployment.js",
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "start": "node --env-file-if-exists=.env src/server.js"
   },
