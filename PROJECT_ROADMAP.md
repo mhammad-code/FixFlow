@@ -363,22 +363,24 @@ Use ObjectId references and timestamps. Use the worker's User ID as workerId thr
 | reviews | unique bookingId, customerId, workerId, integer rating 1–5, plain-text comment |
 
 - Index worker profiles for approval, category and location. Index bookings by customer and date, worker and date, and reviews by worker. Derive review averages and dashboard totals from stored records.
-- Create a **unique partial index** on (workerId, scheduledAt) where slotHeld is true. Pending, accepted, in_progress and completed visits keep the slot. Rejection or cancellation releases it in the same update. Ensure indexes exist before accepting traffic. Convert duplicate slot errors to HTTP 409.
+- Create a **unique partial index** on (workerId, scheduledAt) where slotHeld is true. Pending, awaiting_confirmation, accepted and active or completed visits keep the slot. Rejection, decline or cancellation releases it in the same update. Ensure indexes exist before accepting traffic. Convert duplicate slot errors to HTTP 409.
 - Store time in UTC and display it using Asia/Karachi. Generate slots server-side. Snapshot the worker's category and visit fee at creation. A fee change must leave existing visits unchanged.
-- Keep password hashes, session data, addresses and phone numbers out of public responses. An assigned worker sees the exact address and customer phone only after accepting. Limit admin list responses to the fields needed for monitoring.
+- Keep password hashes, session data, addresses and phone numbers out of public responses. An assigned worker sees the exact address and customer phone only after customer confirmation. Limit admin list responses to the fields needed for monitoring.
 
 ## 7. Booking state machine
 
 | From | Action | Actor | To |
 |---|---|---|---|
-| New | Confirm a free future slot | Customer | pending |
-| pending | Accept before start | Assigned approved worker | accepted |
+| New | Request a free future slot on a saved working day | Customer | pending |
+| pending | Accept before start | Assigned approved worker | awaiting_confirmation |
 | pending | Reject | Assigned worker | rejected |
-| pending or accepted | Cancel before start | Booking owner | cancelled |
+| pending | Cancel before start | Booking owner | cancelled |
+| awaiting_confirmation | Confirm before start | Booking owner | accepted (shown as Confirmed) |
+| awaiting_confirmation | Decline before start | Booking owner | declined |
 | accepted | Start at or after scheduled time | Assigned worker | in_progress |
 | in_progress | Complete | Assigned worker | completed |
 
-All other transitions are invalid. Use atomic conditional updates matching the actor, booking ID and permitted current status. Append history in the same operation. Return 409 for stale actions and refetch. Terminal states cannot be reopened. Display past pending requests as overdue and permit worker rejection. Turning off availability stops new requests and preserves existing appointments.
+All other transitions are invalid. Use atomic conditional updates matching the actor, booking ID and permitted current status. Append history in the same operation. Return 409 for stale actions and refetch. Terminal states cannot be reopened. Display past pending requests as overdue and permit worker rejection. Display missed customer confirmations as expired. Preserve existing accepted visits as confirmed. The date picker lists saved working days, and the server returns available hours and validates the selected date again on submission. Turning off availability stops new requests and preserves existing appointments.
 
 Only the booking customer can post one review after completion. Derive both participant IDs from the booking. Ratings update on the next profile fetch. Completed visit fees equal the sum of completed booking fee snapshots.
 

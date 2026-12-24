@@ -1,6 +1,6 @@
 // Create validated customer bookings and return role-scoped booking lists.
 import mongoose from 'mongoose'
-import Booking from '../models/Booking.js'
+import Booking, { bookingStatuses } from '../models/Booking.js'
 import Review from '../models/Review.js'
 import WorkerProfile from '../models/WorkerProfile.js'
 import {
@@ -109,9 +109,8 @@ export async function listBookings(req, res) {
   if (req.user.role === 'customer') filter.customerId = req.user._id
   else if (req.user.role === 'worker') filter.workerId = req.user._id
 
-  const allowedStatuses = ['pending', 'accepted', 'in_progress', 'completed', 'rejected', 'cancelled']
   const statusQuery = typeof req.query.status === 'string' ? req.query.status.trim() : ''
-  if (statusQuery && allowedStatuses.includes(statusQuery)) {
+  if (statusQuery && bookingStatuses.includes(statusQuery)) {
     filter.status = statusQuery
   }
 
@@ -135,21 +134,28 @@ export async function listBookings(req, res) {
       scheduledAt: item.scheduledAt,
       issue: item.issue,
       status: item.status,
-      overdue: item.status === 'pending' && new Date(item.scheduledAt).getTime() <= Date.now(),
+      overdue: isAwaitingDecisionPastStart(item),
       createdAt: item.createdAt,
     })),
   })
 }
 
 const TRANSITIONS = {
-  accept: { role: 'worker', from: ['pending'], to: 'accepted', requireBeforeStart: true, releaseSlot: false },
+  accept: { role: 'worker', from: ['pending'], to: 'awaiting_confirmation', requireBeforeStart: true, releaseSlot: false },
   reject: { role: 'worker', from: ['pending'], to: 'rejected', releaseSlot: true },
-  cancel: { role: 'customer', from: ['pending', 'accepted'], to: 'cancelled', requireBeforeStart: true, releaseSlot: true },
+  cancel: { role: 'customer', from: ['pending'], to: 'cancelled', requireBeforeStart: true, releaseSlot: true },
+  confirm: { role: 'customer', from: ['awaiting_confirmation'], to: 'accepted', requireBeforeStart: true, releaseSlot: false },
+  decline: { role: 'customer', from: ['awaiting_confirmation'], to: 'declined', requireBeforeStart: true, releaseSlot: true },
   start: { role: 'worker', from: ['accepted'], to: 'in_progress', requireStarted: true, releaseSlot: false },
   complete: { role: 'worker', from: ['in_progress'], to: 'completed', releaseSlot: false },
 }
 
 const WORKER_CONTACT_STATUSES = ['accepted', 'in_progress', 'completed']
+
+function isAwaitingDecisionPastStart(booking) {
+  return ['pending', 'awaiting_confirmation'].includes(booking.status) &&
+    new Date(booking.scheduledAt).getTime() <= Date.now()
+}
 
 export async function getBooking(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) {
@@ -176,7 +182,7 @@ export async function getBooking(req, res) {
     return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Booking not found.' } })
   }
 
-  // Workers only see exact address and customer phone after accepting the request.
+  // Share visit contact details with the worker only once the customer confirms.
   const canSeePrivateContact = isCustomer || isAdmin || (isWorker && WORKER_CONTACT_STATUSES.includes(booking.status))
   const review = booking.status === 'completed'
     ? await Review.findOne({ bookingId: booking._id }).select('rating comment createdAt').lean()
@@ -197,7 +203,7 @@ export async function getBooking(req, res) {
       issue: booking.issue,
       status: booking.status,
       slotHeld: booking.slotHeld,
-      overdue: booking.status === 'pending' && new Date(booking.scheduledAt).getTime() <= Date.now(),
+      overdue: isAwaitingDecisionPastStart(booking),
       review: review ? {
         id: review._id,
         rating: review.rating,
@@ -221,7 +227,7 @@ export async function updateBookingStatus(req, res) {
   }
 
   const action = typeof req.body?.action === 'string' ? req.body.action.trim() : ''
-  const rule = TRANSITIONS[action]
+  const rule = Object.hasOwn(TRANSITIONS, action) ? TRANSITIONS[action] : null
   if (!rule) {
     return res.status(400).json({ error: { code: 'INVALID_ACTION', message: 'Unsupported booking action.' } })
   }
@@ -264,7 +270,7 @@ export async function updateBookingStatus(req, res) {
   }
 
   // Atomic conditional update stops stale or duplicate actions from corrupting status/history.
-  const updated = await Booking.findOneAndUpdate(condition, update, { new: true })
+  const updated = await Booking.findOneAndUpdate(condition, update, { returnDocument: 'after' })
     .populate('workerId', 'name')
     .populate('customerId', 'name')
     .populate('categoryId', 'name')
@@ -297,7 +303,7 @@ export async function updateBookingStatus(req, res) {
       issue: updated.issue,
       status: updated.status,
       slotHeld: updated.slotHeld,
-      overdue: updated.status === 'pending' && new Date(updated.scheduledAt).getTime() <= Date.now(),
+      overdue: isAwaitingDecisionPastStart(updated),
       history: (updated.history || []).map(entry => ({
         status: entry.status,
         actorName: entry.actorId?.name || 'User',

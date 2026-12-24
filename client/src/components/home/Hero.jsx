@@ -2,7 +2,8 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
-import modernHomePhoto from '../../assets/images/modern-home-29120629.jpg'
+import homeRepairPhoto from '../../assets/images/hero-home-repair-15406536.webp'
+import homeRepairPhotoMobile from '../../assets/images/hero-home-repair-15406536-mobile.webp'
 
 export default function Hero() {
   const heroRef = useRef(null)
@@ -43,16 +44,19 @@ export default function Hero() {
 
   return (
     <section ref={heroRef} className="hero-section" aria-labelledby="hero-title">
-      <div className="hero-bg" aria-hidden="true">
-        <img
-          className="hero-photo-img"
-          src={modernHomePhoto}
-          alt=""
-          width="2400"
-          height="1601"
-          fetchPriority="high"
-        />
-        <div className="hero-scrim" />
+      <div className="hero-bg">
+        <picture className="hero-picture">
+          <source media="(max-width: 767px)" srcSet={homeRepairPhotoMobile} width="660" height="1065" />
+          <img
+            className="hero-photo-img"
+            src={homeRepairPhoto}
+            alt="A tradesperson using a drill to repair an interior wall"
+            width="1920"
+            height="1440"
+            fetchPriority="high"
+          />
+        </picture>
+        <div className="hero-scrim" aria-hidden="true" />
       </div>
 
       <div className="hero-content">

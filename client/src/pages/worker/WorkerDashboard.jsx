@@ -12,10 +12,12 @@ import StatusBadge from '../../components/common/StatusBadge.jsx'
 const FILTERS = [
   { key: '', label: 'All' },
   { key: 'pending', label: 'Pending' },
-  { key: 'accepted', label: 'Accepted' },
+  { key: 'awaiting_confirmation', label: 'Awaiting confirmation' },
+  { key: 'accepted', label: 'Confirmed' },
   { key: 'in_progress', label: 'In Progress' },
   { key: 'completed', label: 'Completed' },
   { key: 'rejected', label: 'Rejected' },
+  { key: 'declined', label: 'Declined' },
   { key: 'cancelled', label: 'Cancelled' },
 ]
 
@@ -120,11 +122,11 @@ export default function WorkerDashboard() {
 
       <section className="stat-grid" aria-label="Worker summary">
         <article className="stat-card stat-tone-butter">
-          <span>Pending requests</span>
-          <strong>{counts.pending ?? 0}</strong>
+          <span>Awaiting decision</span>
+          <strong>{(counts.pending ?? 0) + (counts.awaiting_confirmation ?? 0)}</strong>
         </article>
         <article className="stat-card stat-tone-sky">
-          <span>Accepted</span>
+          <span>Confirmed</span>
           <strong>{counts.accepted ?? 0}</strong>
         </article>
         <article className="stat-card stat-tone-orange">

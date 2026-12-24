@@ -22,5 +22,6 @@ export function handleError(error, req, res, next) {
   if (error.type === 'entity.parse.failed' || error.type === 'entity.too.large') {
     return res.status(400).json({ error: { code: 'INVALID_BODY', message: 'Check your request.' } })
   }
+  console.error(JSON.stringify({ event: 'api_unexpected_error', method: req.method }))
   res.status(500).json({ error: { code: 'SERVER_ERROR', message: 'Something went wrong. Please retry.' } })
 }

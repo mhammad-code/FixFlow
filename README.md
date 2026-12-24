@@ -29,6 +29,8 @@ npm.cmd start
 
 Open [FixFlow](http://127.0.0.1:5000/) in Chromium or Edge for the loopback smoke test. Express serves both React and the API at this origin. For non-loopback access, serve the application over HTTPS and configure `CLIENT_ORIGIN` to match. Production session cookies use `Secure`.
 
+When a trusted reverse proxy terminates HTTPS, set `TRUSTED_PROXY` to its known address or subnet and configure it to replace forwarded headers. Keep the Express port private. Leave this setting blank for direct access. Verify HSTS, production cookies, and the origin guard on the real domain. The built-in rate-limit counters are per process. Use shared counters or gateway limits if running multiple instances.
+
 For an offline viva with seeded accounts, run `npm.cmd run seed` once during setup and use `npm.cmd run dev:demo` with local MongoDB. Open the demo at port 5174. After setup, the demo uses local assets and MongoDB. To run a production build with demo data, set `MONGODB_URI` for that process to the same local URI as `DEMO_MONGODB_URI` and sign in with a seeded account.
 
 ## Local demo data
@@ -43,7 +45,9 @@ The normal application uses `fixflow`. The seed writes only to `mongodb://127.0.
 
 ## Homepage photography
 
-The hero and public footer use a local [modern home photograph](client/src/assets/images/modern-home-29120629.jpg), credited to **DARKMODE CINEMA**. [Original photograph](https://www.pexels.com/photo/modern-minimalist-open-concept-living-space-29120629/) · [Pexels License](https://www.pexels.com/license/).
+The homepage hero, desktop auth panel and public footer use **Lisa Fotios**'s photograph of a tradesperson drilling an interior wall. The local [landscape WebP](client/src/assets/images/hero-home-repair-15406536.webp) and [portrait crop](client/src/assets/images/hero-home-repair-15406536-mobile.webp) derive from that photograph. [Original photograph](https://www.pexels.com/photo/man-drilling-wall-in-house-15406536/) · [Pexels License](https://www.pexels.com/license/).
+
+The previous [modern home photograph](client/src/assets/images/modern-home-29120629.jpg) remains in the project assets, credited to **DARKMODE CINEMA**. [Original photograph](https://www.pexels.com/photo/modern-minimalist-open-concept-living-space-29120629/) · [Pexels License](https://www.pexels.com/license/).
 
 The earlier [Faisalabad workshop photo](client/src/assets/images/aa-dil-faisalabad-2598290.jpg) remains in the project assets. It is credited to [Aa Dil on Pexels](https://www.pexels.com/photo/two-men-standing-inside-workshop-2598290/) under the same license.
 

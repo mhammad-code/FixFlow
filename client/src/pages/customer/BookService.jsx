@@ -6,6 +6,8 @@ import { getWorker } from '../../api/workerApi.js'
 import { createBooking } from '../../api/bookingApi.js'
 import SlotPicker from '../../components/common/SlotPicker.jsx'
 
+const NO_WORKING_DAYS = []
+
 export default function BookService() {
   const { workerId } = useParams()
   const navigate = useNavigate()
@@ -122,6 +124,7 @@ export default function BookService() {
         <form className="booking-form" onSubmit={handleSubmit}>
           <SlotPicker
             workerId={worker.id}
+            availableWeekdays={worker.availableWeekdays ?? NO_WORKING_DAYS}
             selectedSlot={selectedSlot}
             onSelect={handleSelectSlot}
             refreshKey={refreshKey}
@@ -164,9 +167,9 @@ export default function BookService() {
 
           {error && <p className="auth-error" role="alert">{error}</p>}
 
-          <button className="auth-action booking-submit" type="submit" disabled={busy}>
+          <button className="auth-action booking-submit" type="submit" disabled={busy || !selectedSlot}>
             <CheckCircle2 size={18} aria-hidden="true" />
-            {busy ? 'Confirming booking...' : 'Confirm Booking'}
+            {busy ? 'Sending request...' : 'Send booking request'}
           </button>
         </form>
       </section>

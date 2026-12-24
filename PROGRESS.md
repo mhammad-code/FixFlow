@@ -561,3 +561,94 @@ UI-14 and role-aware navigation approved by owner (`yes next]`). Completed the f
 ## Shared Logout button styling
 
 - Added a dedicated class to the shared Navbar Logout button and applied the orange brand fill without changing ThemeToggle. Chromium fixture checks verified Customer, Worker and Admin desktop navigation plus the mobile menu; `npm.cmd run build` passed with the existing bundle-size warning.
+
+## Pre-deployment backend verification
+
+- At `51cb0e2`, `npm.cmd test` passed FF-401 on a disposable local MongoDB database. A second run in production mode also checked API health, directory filters and pagination, profile updates, all three dashboard summaries, admin lists and photo access, booking lists, slot visibility after rejection, origin enforcement and production session cookies.
+- Both runs used the suite's isolated database setup. Mongoose reported a deprecation warning for `new: true`. Hosted HTTPS, browser cookie behavior on the domain and deployed flows remain pending. Express currently binds to loopback, so the hosting setup needs a local reverse proxy or a configurable bind address for a managed host.
+
+## Pre-deployment OWASP security review
+
+- Reviewed [OWASP Top 10:2025](https://top10.owasp.org/2025/) against `51cb0e2`. The production build used a same-origin `/api` base and contained no MongoDB URI, compared server-only values, or source maps. `npm audit` reported zero known dependency advisories at review time.
+- The isolated API matrix passed with added checks for private route access, public response fields, object and array validation, unexpected request origins, production cookie attributes, malformed JSON, and the authentication throttling threshold. The query review found explicit MongoDB filter construction and escaped search terms. The scoped review found no NoSQL injection path.
+- Observed missing `no-store` on private profile, booking and admin responses, and missing default browser security headers. Add redacted security events and proxy-aware abuse controls. Production HTTPS, shared-cache behavior, database privileges and deployed login/booking still need live verification.
+
+## Direct admin access and local traffic check
+
+- [ProtectedDashboard](client/src/App.jsx) redirects guests opening `/admin` to Login with an administrator sign-in message. Signed-in customers and workers see [AdminAccessDenied](client/src/pages/admin/AdminAccessDenied.jsx) with a link back to their dashboard. Admins can open the dashboard directly.
+- Built the frontend and used Chrome with the real Express routes and disposable accounts. Guest, customer, worker and admin checks passed, including direct admin API responses of 401, 403, 403 and 200 respectively. The FF-401 matrix passed.
+- A bounded local run sent 800 category reads and 200 filtered worker-directory reads with 25 requests in flight. All 1,000 returned HTTP 200 in 24.64 seconds, with p95 latency of 2.09 seconds. The run used a small test database and loopback. Production traffic capacity remains unverified.
+
+## Worker photo crop and pre-deployment hardening
+
+- **FF-202:** [Profile.jsx](client/src/pages/Profile.jsx) opens [WorkerPhotoCrop](client/src/components/common/WorkerPhotoCrop.jsx) before uploading. It previews a circular crop with zoom and position controls, then submits the selected square JPEG through the existing worker upload. The editor portrait and the public profile portrait are larger. The original remains local during preview.
+- **Security follow-up:** [app.js](server/src/app.js) applies `no-store` to API responses. [securityMiddleware.js](server/src/middleware/securityMiddleware.js) adds browser headers and per-account limits for booking creation and photo uploads. Production CSP loads the pre-paint theme script from the same origin. Configure trusted proxy addresses only for the actual HTTPS provider. Rate-limit and unexpected-error events contain no submitted fields.
+- The production build passed with the existing bundle-size warning. The Chrome crop and Express checks used disposable records. Live domain HTTPS, proxy policy, alert delivery, database permissions and hosted load remain open.
+
+## Customer confirmation and working-day selection
+
+- **FF-203:** [SlotPicker.jsx](client/src/components/common/SlotPicker.jsx) filters the Pakistan date window to the worker's saved weekdays. The API continues to exclude held hours and rechecks the weekday when creating a booking.
+- **FF-204:** [bookingController.js](server/src/controllers/bookingController.js) requires the customer to confirm or decline after worker acceptance. Decline releases the slot. Confirmed bookings cannot be cancelled through the UI or API. [bookingActions.js](client/src/components/common/bookingActions.js) shares the action labels and availability rules across cards and detail views.
+- The production build and isolated API suite passed. Chrome verified that a Monday-only schedule shows only Mondays, a customer can confirm the visit, and the worker sees the confirmed status after opening the booking.
+
+## Blank login after logout
+
+- **FF-103:** [Login.jsx](client/src/pages/auth/Login.jsx) starts fresh email and password fields blank, discourages automatic fill and enables typing when the fields receive focus. The new-account email still comes from the signup redirect, and `handleLogin` rejects empty credentials.
+- Production build passed. With disposable accounts in a fresh Chrome profile, typed login, logout, blank fields after reopening and refresh, and the locked signup email all passed. The user's existing Chrome Password Manager entries were outside this check.
+
+- **FF-103 signup styling:** Swapped the Customer role icon to Lucide `UserRound` in [Register.jsx](client/src/pages/auth/Register.jsx). Production build passed.
+
+## Choose a saved login
+
+- **FF-103:** `chooseSavedLogin` in [Login.jsx](client/src/pages/auth/Login.jsx) opens the supported browser's saved-password picker from an explicit click. A selection fills the fields and waits for the usual submit. Manual login stays available, and the post-signup form keeps its locked email.
+- Production build passed. A local Chrome fixture exercised cancellation and selection with a simulated picker response. The actual saved-password list on the user's Chrome profile still needs a manual check.
+
+- **Field-only follow-up:** Removed the separate picker button. Login relies on the browser's native saved-login hints and enables both fields on focus or pointer interaction. The build passed. The popup itself depends on the browser's stored credentials and settings.
+
+## Release audit with 50 worker fixtures
+
+- **Scope:** Current local working tree. Used the [OWASP Top 10:2025](https://top10.owasp.org/2025/) and [ASVS](https://asvs.owasp.org/) for review coverage. Tested with disposable accounts and MongoDB databases.
+- **Functionality:** The FF-401 API suite passed for auth, role boundaries, worker approval and photos, booking contention and customer confirmation, and review ownership. Production startup and SPA deep links passed. Chrome at 390 px verified home, directory, worker profile, registration and 404 without horizontal overflow. Direct admin navigation passed for guests and all three roles. The directory endpoint returned 50 distinct workers over pages of 12, 12, 12, 12 and 2.
+- **Security:** Guest and wrong-role restrictions, public response fields, input types, the cross-origin write guard, production cookie flags, CSP and anti-framing headers, and private `no-store` responses passed scoped checks. Production build and bundle scan passed. npm reported zero known advisories during this run. Requests for `/.env` and `/server/.env` returned generic SPA HTML and no file contents.
+- **Performance:** 1,000 loopback reads split evenly between categories and the filtered worker directory, with up to 25 requests in flight, returned HTTP 200 in 11.76 seconds with a combined p95 of 583 ms. The database contained 50 public worker fixtures. This measured local reads only. The build reported a 555 kB minified JavaScript bundle.
+- **High:** [Services.jsx](client/src/pages/Services.jsx:60) never sends a page and discards pagination metadata through [workerApi.js](client/src/api/workerApi.js). Chrome reproduced the first page at `?page=2`. Add URL-backed pagination and test filters and return navigation. [Admin users](server/src/controllers/adminController.js:122) and [booking history](server/src/controllers/bookingController.js:119) also have fixed result limits. Add pagination before those limits hide records in normal use.
+- **Medium:** [Directory search](server/src/controllers/workerController.js:107) aggregates reviews and sorts before pagination. Use realistic staging data and MongoDB execution plans before tuning. [API caching](server/src/app.js:28) currently disables storage for public categories as well as private data. Add CDN caching for versioned assets and an explicit short cache policy for public categories while preserving private and slot freshness. Test gateway or shared rate limits before multi-instance use.
+- **Release gates:** Verify the actual HTTPS host, proxy trust, alerts, database access and backup restore. Measure mixed browsing, authenticated writes and upload traffic on staging. Photo publication rights also remain open in [README.md](README.md). Consider returning an explicit 404 for dotfile paths in the [SPA fallback](server/src/server.js:23).
+
+## Home-repair hero photo
+
+- **UI-03 follow-up:** [Hero.jsx](client/src/components/home/Hero.jsx) uses Lisa Fotios's real photograph of a tradesperson drilling an interior wall. The `picture` element selects a local WebP variant for phones. [index.css](client/src/index.css) adjusts the crop and theme overlays. Photo credit and license are in [README.md](README.md).
+- Production build passed. Chrome at 1440 and 390 px verified the loaded photo, theme, CTA link and overflow in Dark and Warm Cream. Previewed the framing in both themes. [Desktop preview](docs/screenshots/hero-home-repair-cream-1440.jpg) · [Mobile preview](docs/screenshots/hero-home-repair-cream-390.jpg).
+
+## Split auth layout and faster page wipe
+
+- Login and signup use [AuthPhotoPanel](client/src/components/common/AuthPhotoPanel.jsx) on desktop, with the existing form and Home link to its left. The photo panel reuses the licensed local hero photograph. Tablet and phone screens retain the one-column form.
+- [PageTransition.jsx](client/src/components/common/PageTransition.jsx) overlaps the orange ribbon and fill, shortening the timeline from 580 ms to 290 ms before the reveal frames. Chrome observed a full orange frame before revealing Signup at about 358 ms from the click.
+- Production build passed. Chrome checked layouts at 1440, 768, 390 and 360 px across Dark and Warm Cream, including the reduced-motion bypass. [Desktop Login](docs/screenshots/auth-split-login-1440.jpg) · [Desktop Signup](docs/screenshots/auth-split-register-1440.jpg) · [Mobile Login](docs/screenshots/auth-split-login-390.jpg) · [Mobile Signup](docs/screenshots/auth-split-register-390.jpg).
+
+## Unified auth panel and shared footer photo
+
+- [AuthLayout](client/src/components/common/AuthLayout.jsx) keeps one desktop frame and photo mounted across Login and Signup. Its route changes trigger a 380 ms side swap. The photo panel uses the homepage lettering style and a lower gradient. [PageTransition](client/src/components/common/PageTransition.jsx) bypasses the orange wipe for desktop auth swaps.
+- [Footer](client/src/components/common/Footer.jsx) now uses the same landscape image as the hero. The photo credit remains in [README.md](README.md).
+- Production build passed. Chrome checked both directions of the slide, reduced motion, the tablet and phone layouts, and matching desktop hero and footer image URLs. [Login](docs/screenshots/auth-unified-login-1440.jpg) · [Signup](docs/screenshots/auth-unified-register-1440.jpg) · [Footer](docs/screenshots/footer-home-repair-1440.jpg).
+
+## Auth blend and footer framing
+
+- [AuthPhotoPanel](client/src/components/common/AuthPhotoPanel.jsx) wraps the photograph separately from its caption. [index.css](client/src/index.css) masks the photo into the form at the join and eases both the mask and the side swap over 460 ms. The footer uses a slightly taller desktop crop to show the worker's face below the top fade.
+- Production build passed. Chrome checked the join and both slide directions at 1440 px in Dark and Cream, reduced motion, and layouts at 768 and 390 px. Inspected the updated desktop footer crop. [Login](docs/screenshots/auth-blended-login-1440.jpg) · [Signup](docs/screenshots/auth-blended-register-1440.jpg) · [Footer](docs/screenshots/footer-face-crop-1440.jpg).
+
+- **Orange wipe polish:** [PageTransition.jsx](client/src/components/common/PageTransition.jsx) now uses gentler easing and a 400 ms timeline to full cover. Chrome observed a solid orange frame before the Services screen appeared at 475 ms from the click. Reduced motion and the production build passed.
+
+- **Mirrored auth blend:** [AuthPhotoPanel](client/src/components/common/AuthPhotoPanel.jsx) mirrors the existing photo on Login so the fade crosses the wall on both pages. Chrome verified the image swap, desktop slides, reduced motion and narrow layouts. Production build passed. [Side-by-side preview](docs/screenshots/auth-mirrored-review.jpg).
+
+- **Owner follow-up:** Restored the original photo direction on Login. Login and Signup now use the same unflipped image with the seam fade and side swap. Production build passed.
+
+- **Desktop auth order:** Login form now sits on the right and Signup form on the left. The fade follows the active form edge. Chrome verified both slide directions, the unflipped image and Dark and Cream layouts. Production build passed. [Side-by-side preview](docs/screenshots/auth-reordered-desktop.jpg).
+
+- **Login viewport fit:** The Login frame now adapts to viewport height, and shorter screens use smaller vertical gaps with 48 px minimum input heights. Chrome verified the standard form fit without scrolling from 1024×600 to 1440×900 on desktop and at 360×568 and 390×844 on mobile. Production build passed. [Short-laptop preview](docs/screenshots/login-fit-1280.jpg).
+
+## Backend login hardening and Mongoose cleanup
+
+- [authController.js](server/src/controllers/authController.js) runs a bcrypt comparison for unknown accounts at the same cost used for new account hashes. The generic failure stays the same, and only an existing account can receive a session. Timing itself was not benchmarked.
+- Changed the personal and worker profile updates to `returnDocument: 'after'`. The [API suite](server/tests/api.test.mjs) now checks matching failure responses and a personal-profile update and reread. It passed in development and production modes with `--trace-warnings` and no deprecation output.
+- Staged [securityMiddleware.js](server/src/middleware/securityMiddleware.js) locally. The release commit and deployment remain pending.

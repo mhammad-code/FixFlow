@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { getBooking, updateBookingStatus } from '../api/bookingApi.js'
 import StatusBadge from '../components/common/StatusBadge.jsx'
 import ReviewForm from '../components/common/ReviewForm.jsx'
+import { getAllowedBookingActions } from '../components/common/bookingActions.js'
 
 const PKT_FORMAT = new Intl.DateTimeFormat('en-PK', {
   timeZone: 'Asia/Karachi',
@@ -17,31 +18,6 @@ const PKT_FORMAT = new Intl.DateTimeFormat('en-PK', {
   minute: '2-digit',
   hour12: false,
 })
-
-function getAllowedActions(booking, role) {
-  const startsInFuture = new Date(booking.scheduledAt).getTime() > Date.now()
-  if (role === 'customer') {
-    if ((booking.status === 'pending' || booking.status === 'accepted') && startsInFuture) {
-      return [{ action: 'cancel', label: 'Cancel Booking', style: 'secondary' }]
-    }
-    return []
-  }
-  if (role === 'worker') {
-    if (booking.status === 'pending') {
-      const actions = []
-      if (startsInFuture) actions.push({ action: 'accept', label: 'Accept Request', style: 'primary' })
-      actions.push({ action: 'reject', label: 'Reject Request', style: 'secondary' })
-      return actions
-    }
-    if (booking.status === 'accepted' && !startsInFuture) {
-      return [{ action: 'start', label: 'Start Job', style: 'primary' }]
-    }
-    if (booking.status === 'in_progress') {
-      return [{ action: 'complete', label: 'Mark Completed', style: 'primary' }]
-    }
-  }
-  return []
-}
 
 export default function BookingDetails() {
   const { id } = useParams()
@@ -106,7 +82,7 @@ export default function BookingDetails() {
     )
   }
 
-  const actions = getAllowedActions(booking, user?.role)
+  const actions = getAllowedBookingActions(booking, user?.role)
 
   return (
     <main className="detail-page">
@@ -139,7 +115,7 @@ export default function BookingDetails() {
               </p>
             ) : (
               <p className="profile-meta">
-                <MapPin size={16} aria-hidden="true" /> Exact address visible after acceptance
+                <MapPin size={16} aria-hidden="true" /> Exact address visible after customer confirmation
               </p>
             )}
             {booking.customerPhone && (
@@ -160,6 +136,14 @@ export default function BookingDetails() {
         </div>
 
         {actionError && <p className="auth-error mt-4" role="alert">{actionError}</p>}
+
+        {booking.status === 'awaiting_confirmation' && !booking.overdue && (
+          <p className="theme-muted mt-4">
+            {user?.role === 'customer'
+              ? 'The professional accepted your request. Confirm the visit to finalize it, or decline to release the slot.'
+              : 'The visit will be finalized after the customer confirms.'}
+          </p>
+        )}
 
         {actions.length > 0 && (
           <div className="booking-action-group mt-5">

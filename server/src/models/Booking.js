@@ -1,9 +1,11 @@
 // Record a scheduled visit, its original fee and the history of decisions.
 import mongoose from 'mongoose'
 
-const statuses = ['pending', 'accepted', 'in_progress', 'completed', 'rejected', 'cancelled']
+export const bookingStatuses = [
+  'pending', 'awaiting_confirmation', 'accepted', 'in_progress', 'completed', 'rejected', 'declined', 'cancelled',
+]
 const historySchema = new mongoose.Schema({
-  status: { type: String, enum: statuses, required: true },
+  status: { type: String, enum: bookingStatuses, required: true },
   actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   time: { type: Date, required: true },
 }, { _id: false })
@@ -18,14 +20,14 @@ const bookingSchema = new mongoose.Schema({
   scheduledAt: { type: Date, required: true },
   address: { type: String, required: true, trim: true, select: false },
   issue: { type: String, required: true, trim: true },
-  status: { type: String, enum: statuses, default: 'pending', required: true },
+  status: { type: String, enum: bookingStatuses, default: 'pending', required: true },
   history: [historySchema],
   slotHeld: { type: Boolean, default: true, required: true },
 }, { timestamps: true })
 
 bookingSchema.index({ customerId: 1, scheduledAt: -1 })
 bookingSchema.index({ workerId: 1, scheduledAt: -1 })
-// Only rejection or cancellation releases the hour. Keep released visits in history.
+// Rejection, decline and cancellation release the hour while preserving history.
 bookingSchema.index({ workerId: 1, scheduledAt: 1 }, {
   unique: true,
   partialFilterExpression: { slotHeld: true },

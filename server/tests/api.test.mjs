@@ -126,17 +126,31 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
     body: { name: 'Sara Customer', email: 'sara@test.example', password: 'password123', role: 'customer' },
   }))
 
-  // T02: Wrong password -> 401
+  // T02: Wrong passwords and unknown accounts return the same failure.
   const badLogin = await api('/auth/login', {
     method: 'POST',
     body: { email: 'ali@test.example', password: 'wrongpassword' },
   })
   assert.equal(badLogin.status, 401)
+  const missingAccount = await api('/auth/login', {
+    method: 'POST',
+    body: { email: 'missing@test.example', password: 'fixflow-public-non-account-placeholder' },
+  })
+  assert.equal(missingAccount.status, 401)
+  assert.deepEqual(missingAccount.json, badLogin.json)
+  assert.equal(missingAccount.cookie, '')
   const expiredToken = jwt.sign({ version: 0 }, process.env.JWT_SECRET, {
     subject: c1.json.data.id, audience: 'fixflow', expiresIn: -1, algorithm: 'HS256',
   })
   assert.equal((await api('/auth/me', { cookie: `fixflow=${expiredToken}` })).status, 401)
   assert.equal((await api('/auth/me', { cookie: c1.cookie })).status, 200)
+
+  const personalDetails = await api('/users/me', {
+    method: 'PATCH', cookie: c1.cookie, body: { phone: '03000000000' },
+  })
+  assert.equal(personalDetails.status, 200)
+  assert.equal(personalDetails.json.data.phone, '03000000000')
+  assert.equal((await api('/users/me', { cookie: c1.cookie })).json.data.phone, '03000000000')
 
   // T03: Non-admin cannot access admin endpoints
   const nonAdmin = await api('/admin/workers', { cookie: c1.cookie })
@@ -260,6 +274,13 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   })
   assert.equal(unavailableBooking.status, 400)
   assert.equal(unavailableBooking.json.error.code, 'DAY_UNAVAILABLE')
+  const unavailableSlots = await api(`/workers/${workerId}/slots?date=${unavailableDay.slice(0, 10)}`)
+  assert.equal(unavailableSlots.status, 200)
+  assert.deepEqual(unavailableSlots.json.data.slots, [])
+  const workingDate = nextFutureHourPKT(4, 11).slice(0, 10)
+  const workingSlots = await api(`/workers/${workerId}/slots?date=${workingDate}`)
+  assert.equal(workingSlots.status, 200)
+  assert.equal(workingSlots.json.data.slots.length, 9)
   assert.equal((await api('/worker/profile', {
     method: 'PATCH', cookie: w1.cookie, body: { availableWeekdays: profileFields.availableWeekdays },
   })).status, 200)
@@ -349,8 +370,45 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   })
   assert.equal(rebook.status, 201)
 
+  function changeVisit(id, cookie, action) {
+    return api(`/bookings/${id}/status`, { method: 'PATCH', cookie, body: { action } })
+  }
+
+  const declinedId = rebook.json.data.id
+  const acceptedRequest = await changeVisit(declinedId, w1.cookie, 'accept')
+  assert.equal(acceptedRequest.status, 200)
+  assert.equal(acceptedRequest.json.data.status, 'awaiting_confirmation')
+  assert.equal(acceptedRequest.json.data.slotHeld, true)
+  assert.equal((await changeVisit(declinedId, loserCookie, 'cancel')).status, 409)
+  assert.equal((await changeVisit(declinedId, winnerCookie, 'confirm')).status, 404)
+  assert.equal((await changeVisit(declinedId, w1.cookie, 'confirm')).status, 403)
+  assert.equal((await changeVisit(declinedId, w1.cookie, 'start')).status, 409)
+  const awaiting = await api(`/bookings/${declinedId}`, { cookie: w1.cookie })
+  assert.equal(awaiting.json.data.address, undefined)
+  const declined = await changeVisit(declinedId, loserCookie, 'decline')
+  assert.equal(declined.status, 200)
+  assert.equal(declined.json.data.status, 'declined')
+  assert.equal(declined.json.data.slotHeld, false)
+  assert.equal((await changeVisit(declinedId, loserCookie, 'confirm')).status, 409)
+
+  const nextVisit = await api('/bookings', {
+    method: 'POST', cookie: loserCookie,
+    body: { workerId, scheduledAt: slotIso, address: 'House 2 Test Block', issue: 'Visit after slot was released' },
+  })
+  assert.equal(nextVisit.status, 201)
+  const confirmedId = nextVisit.json.data.id
+  assert.equal((await changeVisit(confirmedId, w1.cookie, 'accept')).status, 200)
+  const confirmed = await changeVisit(confirmedId, loserCookie, 'confirm')
+  assert.equal(confirmed.status, 200)
+  assert.equal(confirmed.json.data.status, 'accepted')
+  assert.equal(confirmed.json.data.slotHeld, true)
+  assert.deepEqual(confirmed.json.data.history.map(entry => entry.status), ['pending', 'awaiting_confirmation', 'accepted'])
+  assert.equal((await changeVisit(confirmedId, loserCookie, 'cancel')).status, 409)
+  assert.equal((await changeVisit(confirmedId, loserCookie, 'decline')).status, 409)
+  assert.equal((await api(`/bookings/${confirmedId}`, { cookie: w1.cookie })).json.data.address, 'House 2 Test Block')
+
   // T11: Cannot review before completed; complete via past-start visit; then review once only
-  const earlyReview = await api(`/bookings/${rebook.json.data.id}/review`, {
+  const earlyReview = await api(`/bookings/${confirmedId}/review`, {
     method: 'POST',
     cookie: loserCookie,
     body: { rating: 5, comment: 'Too early review' },
@@ -358,40 +416,40 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   assert.equal(earlyReview.status, 409)
 
   const pastStart = new Date(Date.now() - 2 * 60 * 60 * 1000)
-  await Booking.updateOne({ _id: rebook.json.data.id }, { $set: { status: 'accepted', scheduledAt: pastStart } })
-  const startRes = await api(`/bookings/${rebook.json.data.id}/status`, {
+  await Booking.updateOne({ _id: confirmedId }, { $set: { scheduledAt: pastStart } })
+  const startRes = await api(`/bookings/${confirmedId}/status`, {
     method: 'PATCH',
     cookie: w1.cookie,
     body: { action: 'start' },
   })
   assert.equal(startRes.status, 200)
-  const activeCancel = await api(`/bookings/${rebook.json.data.id}/status`, {
+  const activeCancel = await api(`/bookings/${confirmedId}/status`, {
     method: 'PATCH', cookie: loserCookie, body: { action: 'cancel' },
   })
   assert.equal(activeCancel.status, 409)
-  const completeRes = await api(`/bookings/${rebook.json.data.id}/status`, {
+  const completeRes = await api(`/bookings/${confirmedId}/status`, {
     method: 'PATCH',
     cookie: w1.cookie,
     body: { action: 'complete' },
   })
   assert.equal(completeRes.status, 200)
 
-  const unauthorizedReview = await api(`/bookings/${rebook.json.data.id}/review`, {
+  const unauthorizedReview = await api(`/bookings/${confirmedId}/review`, {
     method: 'POST', cookie: winnerCookie, body: { rating: 5, comment: 'Not my visit' },
   })
   assert.equal(unauthorizedReview.status, 403)
-  const invalidRating = await api(`/bookings/${rebook.json.data.id}/review`, {
+  const invalidRating = await api(`/bookings/${confirmedId}/review`, {
     method: 'POST', cookie: loserCookie, body: { rating: 6, comment: 'Out of range' },
   })
   assert.equal(invalidRating.status, 400)
 
-  const reviewOk = await api(`/bookings/${rebook.json.data.id}/review`, {
+  const reviewOk = await api(`/bookings/${confirmedId}/review`, {
     method: 'POST',
     cookie: loserCookie,
     body: { rating: 5, comment: 'Clean and punctual work!' },
   })
   assert.equal(reviewOk.status, 201)
-  const reviewDup = await api(`/bookings/${rebook.json.data.id}/review`, {
+  const reviewDup = await api(`/bookings/${confirmedId}/review`, {
     method: 'POST',
     cookie: loserCookie,
     body: { rating: 4, comment: 'Duplicate attempt' },

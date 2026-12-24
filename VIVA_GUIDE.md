@@ -93,7 +93,11 @@ Open [server.js](server/src/server.js). `startServer` calls `serveProductionClie
 
 Open [Login.jsx](client/src/pages/auth/Login.jsx). Trace `handleLogin` to [AuthContext.login](client/src/context/AuthContext.jsx), [loginAccount](client/src/api/authApi.js), `POST /api/auth/login`, [authRoutes.js](server/src/routes/authRoutes.js) and [authController.login](server/src/controllers/authController.js). Login keeps the previous email format rule for existing accounts. The controller looks up [User](server/src/models/User.js) by normalized email and uses `bcrypt.compare`. A mismatch returns 401 with the same message for either credential.
 
+For an unknown email, `login` compares the submitted password against a public placeholder bcrypt hash with the same cost as new account hashes. Both login failures return the same response, and only a real account can receive a session.
+
 [setSessionCookie](server/src/middleware/authMiddleware.js) signs a two-hour JWT containing the account ID and session version. The cookie is HTTP-only, SameSite Lax, scoped to /api and Secure in production. The JSON response carries only safe account fields. React stores the account in memory. Demo mode uses a different cookie name and audience.
+
+Fresh Login fields start blank. `enableLoginEditing` unlocks them when a visitor focuses or clicks a field. The browser can use the `username` and `current-password` hints to offer its saved logins. `handleLogin` submits the fields when the user clicks Log in. After registration, Login still locks the new account's email from route state.
 
 **Demo.** Use [the demo instructions](README.md) to sign in at [/login](http://127.0.0.1:5173/login) with each seeded role. Expect its own dashboard. Customer return paths accept only local /workers/ URLs with a 24-digit hexadecimal ID. The worker profile page and the end-to-end return demonstration await a later task.
 
@@ -104,9 +108,9 @@ Open [Login.jsx](client/src/pages/auth/Login.jsx). Trace `handleLogin` to [AuthC
 
 Open [App.jsx](client/src/App.jsx). [AuthProvider](client/src/context/AuthContext.jsx) calls `restoreSession` on startup. [getSession](client/src/api/authApi.js) sends `GET /api/auth/me` through [authRoutes.js](server/src/routes/authRoutes.js). [requireAuth](server/src/middleware/authMiddleware.js) verifies the cookie signature, audience and expiry, reads [User](server/src/models/User.js) and matches sessionVersion. [getCurrentUser](server/src/controllers/authController.js) returns the safe fields. A 401 means guest. A connection error gives a retry action.
 
-`ProtectedDashboard` redirects guests to login and signed-in users to their own role. `DashboardAccount` calls [getDashboard](client/src/api/dashboardApi.js). On `GET /api/dashboard?role=worker`, [dashboardRoutes.js](server/src/routes/dashboardRoutes.js) runs `requireAuth`, then `checkDashboardRole` and [requireRole](server/src/middleware/roleMiddleware.js). A role mismatch returns 403. [dashboardController.getDashboard](server/src/controllers/dashboardController.js) takes the account from the verified session and looks up [WorkerProfile](server/src/models/WorkerProfile.js) by that user's ID for worker approval status. These requests change no records.
+`ProtectedDashboard` sends guests opening `/admin` to [Login](client/src/pages/auth/Login.jsx) with an administrator sign-in message. Signed-in customers and workers see [AdminAccessDenied](client/src/pages/admin/AdminAccessDenied.jsx). For dashboard data, [getDashboard](client/src/api/dashboardApi.js) calls [dashboardRoutes.js](server/src/routes/dashboardRoutes.js), which runs `requireAuth`, then `checkDashboardRole` and [requireRole](server/src/middleware/roleMiddleware.js). A role mismatch returns 403. [dashboardController.getDashboard](server/src/controllers/dashboardController.js) takes the account from the verified session and looks up [WorkerProfile](server/src/models/WorkerProfile.js) by that user's ID for worker approval status. These requests change no records.
 
-**Demo.** Log in as the demo plumber, refresh /worker and point out the approval state. All three roles reached their own dashboard in Edge. Worker refresh passed. Full T03, T10 and T13 remain pending.
+**Demo.** Sign in as a worker, type `/admin` and use Back to Dashboard after seeing the access error. Sign in as admin and refresh `/admin`. Chrome and the local API verified guest, customer, worker and admin results with disposable accounts.
 
 - **Why check the role twice?** React directs navigation. Express decides whether to release data even if someone sends a request directly.
 - **Can a pending worker log in?** Yes. Approval for receiving bookings is separate from account access.
@@ -139,14 +143,13 @@ Open [Navbar.jsx](client/src/components/common/Navbar.jsx) first. In [App.jsx](c
 
 Open [Hero.jsx](client/src/components/home/Hero.jsx) at the `Hero` function. [Home.jsx](client/src/pages/Home.jsx) renders it inside the main element below the shared [AppShell](client/src/components/common/AppShell.jsx) header.
 
-- The heading, description and single action are public. React Router's Link opens /services via [App.jsx](client/src/App.jsx). This click does not submit a booking or call an API. It needs no form validation, account or database write. The directory remains a placeholder.
-- [index.css](client/src/index.css) sizes the heading with clamp(). The SVG clipPath uses proportional coordinates and cubic curves for two smooth steps. The shorter hero and reduced top margin bring the two-line heading closer to the navbar. The image extends under the shorter paragraph. Below 768 px the photo stacks below the button with rounded corners. Only the button color transitions on hover when motion is allowed.
-- Hero() imports the local [Faisalabad workshop](client/src/assets/images/aa-dil-faisalabad-2598290.jpg) JPEG. The browser loads it from the app, so the demo needs no external photo service. CSS uses object-fit, scale and transform-origin to put both faces inside the stepped area. The phone layout uses a wider view. See the [photo credit](README.md).
+- The heading and single action are public. React Router's Link opens /services via [App.jsx](client/src/App.jsx). It requires no account or booking write.
+- [index.css](client/src/index.css) sets fluid heading sizes and theme overlays for a full-bleed photograph. `Hero` uses local desktop and phone image variants through a `picture` element. See the [photo credit](README.md).
 - [Global typography](client/src/index.css) uses local Archivo Variable for headings and actions, including its italic face for the emphasized hero word. DM Sans covers body text and inputs. The logo keeps Space Grotesk 700. See the UI-01 walkthrough below.
 
-**Demo.** Open the [demo homepage](http://127.0.0.1:5174/), compare desktop and mobile layouts and click Book a Service. The URL should end in /services. The link check passed. Full HQA is pending.
+**Demo.** Open the [demo homepage](http://127.0.0.1:5174/), compare the desktop and phone crops, and click Book a Service to open /services.
 
-- **Why use an SVG clip path?** Its curves scale with the photo while the full JPEG stays intact.
+- **Why use a separate mobile image source?** The portrait crop frames the worker and tool on a narrow screen and reduces the image download.
 - **What does clamp() do?** It lets text scale with the viewport between a minimum and a maximum size.
 
 ## FF-104 H3 - Popular Services
@@ -219,7 +222,7 @@ Open [cream-preview.html](client/cream-preview.html) to see the CSS variables an
 
 Anyone can switch between Dark and Warm Cream mode from the Navbar (or the Login and Register headers). Open [ThemeContext.jsx](client/src/context/ThemeContext.jsx) first.
 
-1. Before React mounts, the inline script in [index.html](client/index.html) checks `localStorage.getItem('fixflow-theme')`. If nothing valid is saved, it checks `prefers-color-scheme: dark` and sets `document.documentElement.dataset.theme` to `'dark'` or `'cream'`. This prevents a flash of the wrong theme on reload.
+1. Before React mounts, [index.html](client/index.html) loads [theme-init.js](client/public/theme-init.js), which checks `localStorage.getItem('fixflow-theme')`. If nothing valid is saved, it checks `prefers-color-scheme: dark` and sets `document.documentElement.dataset.theme` to `'dark'` or `'cream'`. The local script runs before paint under the production content security policy.
 2. [main.jsx](client/src/main.jsx) wraps `<App />` in `ThemeProvider`. `ThemeContext.jsx` reads the initial `dataset.theme` and exposes `{ theme, toggleTheme }` via `useTheme()`. Calling `toggleTheme()` updates the DOM attribute, React state and `localStorage` (wrapped in `try/catch` so blocked storage still switches for the current visit).
 3. [ThemeToggle.jsx](client/src/components/common/ThemeToggle.jsx) renders a keyboard-accessible button showing a Sun icon in dark mode and a Moon icon in cream mode, with a descriptive `aria-label` and `title`. It is placed in [Navbar.jsx](client/src/components/common/Navbar.jsx), [Login.jsx](client/src/pages/auth/Login.jsx) and [Register.jsx](client/src/pages/auth/Register.jsx). Dashboards inherit the navbar toggle through `AppShell`.
 4. [index.css](client/src/index.css) defines dark CSS variables on `:root` and Warm Cream overrides on `:root[data-theme="cream"]`. All sections read those variables, so no component needs separate theme conditionals. Transitions run for 220ms only when `prefers-reduced-motion: no-preference` matches. No API call, authentication or database write is needed.
@@ -281,18 +284,32 @@ The Personal Details form is shared by customers, workers and administrators. [i
 1. **Personal details:** `Profile()` loads the saved fields through `getMyProfile` in [userApi.js](client/src/api/userApi.js). `handleAccountSave` waits for a successful load, then calls `updateMyProfile` (`PATCH /api/users/me`). [userRoutes.js](server/src/routes/userRoutes.js) runs `requireAuth`, and `updateProfile` in [userController.js](server/src/controllers/userController.js) updates only allowlisted `name` and `phone` fields on [User](server/src/models/User.js).
 2. **Worker profile & schedule:** For workers, `Profile()` calls `getOwnWorkerProfile` (`GET /api/worker/profile`) and `updateWorkerProfile` (`PATCH /api/worker/profile`) in [workerApi.js](client/src/api/workerApi.js). [app.js](server/src/app.js) protects both with `requireAuth` and `requireRole('worker')`.
 3. **Safety rules:** `updateWorkerProfile` in [workerController.js](server/src/controllers/workerController.js) validates category, fee, experience, working days (`0`–`6`) and boolean availability. Workers cannot edit `approval` directly; only a `rejected` worker sending `resubmit: true` resets approval to `pending`. Changing availability or weekdays never deletes existing [Booking](server/src/models/Booking.js) records.
+4. **Profile photo:** `handlePhotoSelection` in [Profile.jsx](client/src/pages/Profile.jsx) checks the selected file. [WorkerPhotoCrop](client/src/components/common/WorkerPhotoCrop.jsx) uses `drawPhotoCrop` for the preview, and `saveCrop` exports the square image. `handlePhotoUpload` calls `uploadWorkerPhoto` in [workerApi.js](client/src/api/workerApi.js). The worker-only `PUT /api/worker/profile/photo` is rate-limited and [workerPhotoController.uploadWorkerPhoto](server/src/controllers/workerPhotoController.js) validates, re-encodes and saves the JPEG on [WorkerProfile](server/src/models/WorkerProfile.js) using the signed-in worker's ID.
 
 **Demo.** Sign in as a demo worker, open `/profile`, uncheck a working day (or toggle off **Available for new bookings**), save, and inspect that worker's slots in `/book/:workerId`. Existing bookings remain intact.
 
 - **Does turning off availability delete existing appointments?** No. It only prevents new bookings and hides future slots from customers.
 - **Can a worker approve themselves via `PATCH /api/worker/profile`?** No. The controller ignores any direct `approval` field and only allows a `rejected` worker to resubmit back to `pending`.
 - **Why is Save details disabled after a failed load?** The form could otherwise send an empty phone field and overwrite the existing number. Refreshing lets the form load the saved value first.
+- **When is the photo uploaded?** When the worker clicks Save cropped photo. Preview and cancel happen inside the browser.
+- **Can a customer replace a worker's photo?** No. The upload route requires a worker session, and the controller uses that session's account ID.
+
+**Photo demo.** Open the worker's `/profile`, choose a photo, adjust zoom and position, and save the crop. Open the approved worker's public profile to see the larger portrait.
+
+## API cache policy and request limits
+
+Open [app.js](server/src/app.js) first. It sets `Cache-Control: no-store` on API responses and calls `setBrowserSecurityHeaders` from [securityMiddleware.js](server/src/middleware/securityMiddleware.js). Authorization still runs on each protected endpoint. `limitRequests` uses the verified account ID for booking creation and photo uploads. Rate-limit events and unexpected API failures emit redacted server logs.
+
+**Demo.** Inspect a private API response in Network to see `no-store`. Run the isolated API checks to confirm the booking and photo limits return 429.
+
+- **Why use no-store on private API responses?** It directs browsers and intermediaries to avoid storing account and booking details.
+- **Why limit photos by account?** It bounds repeated image processing by the same worker and gives different signed-in workers separate quotas.
 
 ## FF-203 - Booking validation and double-booking conflict handling
 
 Open [bookingController.js](server/src/controllers/bookingController.js) and [errorMiddleware.js](server/src/middleware/errorMiddleware.js) first.
 
-1. **Client guard:** `handleSubmit` in [BookService.jsx](client/src/pages/customer/BookService.jsx) returns early if `busy` is true, preventing accidental double clicks. On HTTP `409`, it clears the selected slot and refreshes [SlotPicker.jsx](client/src/components/common/SlotPicker.jsx).
+1. **Client guard:** `buildWorkingDates` in [SlotPicker.jsx](client/src/components/common/SlotPicker.jsx) filters the Pakistan date window using the worker's saved `availableWeekdays`. `getWorkerSlots` then retrieves open hours from the server. `handleSubmit` in [BookService.jsx](client/src/pages/customer/BookService.jsx) requires a selected slot and refreshes the picker on HTTP `409`.
 2. **Server guards:** `createBooking` rejects invalid IDs, self-bookings, past/off-hour/out-of-range slots, unavailable weekdays, and non-approved workers. It ignores client-sent `feePKR`, `status` or `slotHeld`.
 3. **Database guarantee:** The unique partial index on `(workerId, scheduledAt)` where `slotHeld: true` in [Booking.js](server/src/models/Booking.js) lets only one concurrent insert succeed. The second fails with MongoDB code `11000`.
 4. **Conflict response:** `handleError` in [errorMiddleware.js](server/src/middleware/errorMiddleware.js) checks `keyPattern`, `keyValue`, and the index name to return HTTP `409` with `code: 'SLOT_TAKEN'`.
@@ -306,15 +323,16 @@ Open [bookingController.js](server/src/controllers/bookingController.js) and [er
 
 Open [bookingController.js](server/src/controllers/bookingController.js) and [BookingDetails.jsx](client/src/pages/BookingDetails.jsx) first.
 
-1. **Actions:** [BookingCard.jsx](client/src/components/common/BookingCard.jsx) and [BookingDetails.jsx](client/src/pages/BookingDetails.jsx) show only the allowed buttons for the current role, status, and scheduled time (Accept/Reject for pending, Cancel for customer before start, Start for past-start accepted, Complete for in_progress).
+1. **Actions:** [BookingCard.jsx](client/src/components/common/BookingCard.jsx) and [BookingDetails.jsx](client/src/pages/BookingDetails.jsx) call [getAllowedBookingActions](client/src/components/common/bookingActions.js). Worker acceptance shows Awaiting customer confirmation. The booking owner can confirm or decline before the visit time. Only a pending request can be cancelled. Confirmed visits can be started by the assigned worker once the visit time arrives.
 2. **Atomic updates:** Clicking an action calls `updateBookingStatus` (`PATCH /api/bookings/:id/status`). `updateBookingStatus` checks `TRANSITIONS[action]`, verifies ownership (`workerId` or `customerId`), and runs `Booking.findOneAndUpdate` with conditions on `_id`, owner, allowed `status`, and time. It appends `{ status, actorId, time }` to `history` in the **same atomic operation**.
-3. **Releasing slots:** Both `reject` and `cancel` set `slotHeld: false` in the same update, so that hour immediately becomes bookable again while preserving the cancelled/rejected record in history.
-4. **Privacy:** `getBooking` (`GET /api/bookings/:id`) returns `address` and `customerPhone` to the customer, admin, or assigned worker **only after** the booking is `accepted`, `in_progress`, or `completed`.
+3. **Releasing slots:** `reject`, `cancel` and `decline` set `slotHeld: false` in the same update, so the hour becomes bookable again while preserving history.
+4. **Privacy:** `getBooking` (`GET /api/bookings/:id`) returns the address and phone to the owner and admin. The assigned worker sees them after customer confirmation. Previously accepted visits already count as confirmed.
 
-**Demo.** Sign in as the customer and worker in separate windows. Accept a future pending request, or use the seeded past-start accepted plumbing visit to click **Start Job** → **Mark Completed**, then open `/bookings/:id` to inspect the timestamped **Status timeline**.
+**Demo.** In separate customer and worker sessions, send a request on a saved working day. Accept it as the worker, then confirm it as the customer. Check the status timeline and try a separate decline to see the slot become available. For the start and completion steps, use the seeded past-start confirmed visit.
 
 - **What prevents a stale double click from jumping two statuses at once?** `findOneAndUpdate` matches the exact allowed current `status`; the second request finds no matching document and returns HTTP `409`.
 - **Can a worker start a future visit early?** No. The server requires `scheduledAt <= now` for `start`.
+- **Can a worker start without customer confirmation?** No. The server requires the confirmed `accepted` state and the assigned worker.
 
 ## FF-205 - Customer and worker dashboards
 
@@ -347,7 +365,7 @@ Open [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) and [adminC
 Open [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) and [adminController.js](server/src/controllers/adminController.js).
 
 1. **Totals:** `getDashboard` (`GET /api/dashboard`) counts users by role, worker profiles by approval status, and booking totals / completed visit fees across the whole database.
-2. **User directory & bookings:** `listAdminUsers` (`GET /api/admin/users`) returns only safe account fields (`name`, `email`, `role`, `createdAt`). `GET /api/bookings` returns all bookings for admins. Non-admins receive HTTP `403`.
+2. **User directory & bookings:** `listAdminUsers` (`GET /api/admin/users`) requires an admin and returns account fields such as `name`, `email`, `role` and `createdAt`. `GET /api/bookings` returns all matching bookings for admins and scopes customer and worker results to their own accounts.
 
 - **Are password hashes ever returned in `/api/admin/users`?** No. `.select('name email role createdAt')` explicitly excludes them.
 - **How are admin totals guaranteed accurate?** They use MongoDB `countDocuments` and `aggregate` directly on the stored collections.
@@ -402,7 +420,7 @@ Open [Navbar.jsx](client/src/components/common/Navbar.jsx) first. [AppShell](cli
 Open [Hero.jsx](client/src/components/home/Hero.jsx) and [useSmoothScroll.js](client/src/hooks/useSmoothScroll.js) first. [Home.jsx](client/src/pages/Home.jsx) renders `Hero()` as the first section and calls `useSmoothScroll()` to enable Lenis smooth scrolling on desktop viewports.
 
 1. **Floating header overlay:** `.app-shell:has(.hero-section) .site-header` in [index.css](client/src/index.css) switches the shared Navbar to `position: fixed` only on the homepage so the full-bleed photo sits edge-to-edge behind the floating pills without shifting inner pages.
-2. **Hero composition:** Preserves the local Faisalabad workshop photograph (`aa-dil-faisalabad-2598290.jpg`) behind theme-aware radial/linear scrims (rich ink in Dark, warm cream in Cream). The centered `<h1>` uses local Archivo Variable uppercase (`700` weight, `72%` width) with italic orange emphasis on `HOME.`. The **Book a Service** React Router `<Link>` routes to `/services` with only the hand-drawn SVG underline; no separate orange arrow box.
+2. **Hero composition:** [Hero](client/src/components/home/Hero.jsx) loads Lisa Fotios's local home-repair photograph through a `picture` element. Phones request the smaller portrait crop. [index.css](client/src/index.css) aligns the picture and uses the active theme's scrim to keep the centered Archivo headline readable. The **Book a Service** link opens `/services`.
 3. **GSAP:** Inside `useEffect`, `gsap.context()` runs the subtle photo settle (`1.09 → 1`) and staggered line/CTA reveal. Calling `ctx.revert()` cleans up every animation on unmount.
 4. **Lenis & Reduced Motion:** `useSmoothScroll` activates Lenis only on desktop (`>= 64rem`) when `prefers-reduced-motion` is not enabled, keeping native scrolling on mobile dock containers, forms, and dashboards. Under `prefers-reduced-motion: reduce`, GSAP animations are skipped and the marquee falls back to a static wrapped list.
 
@@ -531,7 +549,7 @@ Open [BookService.jsx](client/src/pages/customer/BookService.jsx), [BookingDetai
 Open [PageTransition.jsx](client/src/components/common/PageTransition.jsx) first. [App.jsx](client/src/App.jsx) mounts it once inside `<BrowserRouter>` so it works across every route automatically without modifying individual links.
 
 1. `useLocation()` watches `pathname` changes only — hash jumps (`/#how-it-works`) and query filter updates (`/services?category=...`) stay instant.
-2. `useLayoutEffect()` displays the opaque overlay before the destination can paint. GSAP draws the SVG ribbon and fills the viewport with the brand color. The timeline hides the overlay in one step after the solid orange frame.
+2. `useLayoutEffect()` displays an opaque overlay before the destination can paint. GSAP eases and overlaps the ribbon and orange fill, reaching full coverage at 400 ms on the timeline. Desktop Login and Signup swaps animate within their shared layout.
 3. Under `prefers-reduced-motion: reduce`, the overlay hides immediately and no animation runs.
 
 **Demo.** Reload the homepage to see the opening orange ribbon sweep, then click **Services**, **Login**, and **Home** to watch the route transition.
@@ -560,12 +578,19 @@ Open [WorkerDashboard.jsx](client/src/pages/worker/WorkerDashboard.jsx) first.
 - **Does hiding bookings by status tab change the summary totals?** No — counts and `completedFeesPKR` always come from `GET /api/dashboard` across all matching bookings.
 - **Does toggling availability OFF cancel existing bookings?** No — it only prevents new requests while keeping existing visits intact.
 
-## Auth Moving Wordmark Backdrop
+## Auth photo panel and moving wordmark backdrop
 
-Open [AuthBackdrop.jsx](client/src/components/common/AuthBackdrop.jsx) first. Both [Login.jsx](client/src/pages/auth/Login.jsx) and [Register.jsx](client/src/pages/auth/Register.jsx) render it behind `.auth-wrap` (`z-index: 1`) so the login/signup cards stay 100% unchanged in layout and functionality.
+Open [AuthLayout.jsx](client/src/components/common/AuthLayout.jsx). `AuthLayout` renders the current auth form in a React Router `Outlet` and keeps [AuthPhotoPanel](client/src/components/common/AuthPhotoPanel.jsx) mounted. From 992 px, [index.css](client/src/index.css) slides the two halves over 460 ms and moves the photo mask to keep the fade beside the form. The photo keeps its original direction, and the caption stays outside the mask. [AuthBackdrop](client/src/components/common/AuthBackdrop.jsx) provides the wordmark backdrop on narrower screens. The panel makes no API calls.
 
 1. Two identical blocks of `FIXFLOW` rows drift smoothly upward via pure CSS `@keyframes auth-backdrop-drift` (`36s linear infinite`), alternating row offsets for a subtle editorial wallpaper effect.
-2. Uses `color-mix()` with `--text` (Dark) and `--ink` (Warm Cream), `pointer-events: none`, `aria-hidden="true"`, and pauses under `prefers-reduced-motion: reduce`.
+2. The pattern uses the brand color token and pauses under `prefers-reduced-motion: reduce`. The desktop layout uses the same form controls and React submit handlers.
+
+**Demo.** At 1440 px, open Login with the form on the right and choose Create an account. The photograph slides right and the signup form moves left. Use Log in to reverse the slide. At 390 px, both pages use the single-column form.
+
+The `login-shell` rules in [index.css](client/src/index.css) fit the desktop Login frame to the viewport and tighten vertical spacing on short screens. Form controls retain their normal height. Extra messages can still expand the page.
+
+- **Does the photo panel affect login or signup?** No. It presents the image while the existing forms handle validation and submission.
+- **Why hide the photo panel on narrow screens?** To keep the form prominent and reduce vertical scrolling.
 
 ## UI-14 — Admin Dashboard
 

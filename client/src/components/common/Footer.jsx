@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom'
 import Logo from './Logo.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
-import modernHomePhoto from '../../assets/images/modern-home-29120629.jpg'
+import homeRepairPhoto from '../../assets/images/hero-home-repair-15406536.webp'
 
 const quickLinks = [
   ['Home', '/'],
@@ -101,7 +101,7 @@ export default function Footer() {
       </div>
 
       <div className="footer-photo-band">
-        <img src={modernHomePhoto} alt="" width="2400" height="1601" loading="lazy" />
+        <img src={homeRepairPhoto} alt="" width="1920" height="1440" loading="lazy" />
         <div className="footer-photo-scrim" aria-hidden="true" />
         <p className="footer-photo-name" aria-hidden="true">
           <span>FIX</span><span className="footer-photo-flow">FLOW</span>

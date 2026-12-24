@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { updateBookingStatus } from '../../api/bookingApi.js'
 import StatusBadge from './StatusBadge.jsx'
+import { getAllowedBookingActions } from './bookingActions.js'
 
 const PKT_FORMAT = new Intl.DateTimeFormat('en-PK', {
   timeZone: 'Asia/Karachi',
@@ -15,35 +16,10 @@ const PKT_FORMAT = new Intl.DateTimeFormat('en-PK', {
   hour12: false,
 })
 
-function getAllowedActions(booking, role) {
-  const startsInFuture = new Date(booking.scheduledAt).getTime() > Date.now()
-  if (role === 'customer') {
-    if ((booking.status === 'pending' || booking.status === 'accepted') && startsInFuture) {
-      return [{ action: 'cancel', label: 'Cancel', style: 'secondary' }]
-    }
-    return []
-  }
-  if (role === 'worker') {
-    if (booking.status === 'pending') {
-      const actions = []
-      if (startsInFuture) actions.push({ action: 'accept', label: 'Accept', style: 'primary' })
-      actions.push({ action: 'reject', label: 'Reject', style: 'secondary' })
-      return actions
-    }
-    if (booking.status === 'accepted' && !startsInFuture) {
-      return [{ action: 'start', label: 'Start Job', style: 'primary' }]
-    }
-    if (booking.status === 'in_progress') {
-      return [{ action: 'complete', label: 'Complete', style: 'primary' }]
-    }
-  }
-  return []
-}
-
 export default function BookingCard({ booking, role, onUpdated }) {
   const [busyAction, setBusyAction] = useState('')
   const [error, setError] = useState('')
-  const actions = getAllowedActions(booking, role)
+  const actions = getAllowedBookingActions(booking, role)
   const otherParty = role === 'worker' ? booking.customerName : booking.workerName
 
   async function handleAction(action) {

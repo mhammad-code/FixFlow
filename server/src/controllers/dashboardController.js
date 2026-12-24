@@ -18,10 +18,12 @@ async function getBookingSummary(match) {
   const counts = {
     total: 0,
     pending: 0,
+    awaiting_confirmation: 0,
     accepted: 0,
     in_progress: 0,
     completed: 0,
     rejected: 0,
+    declined: 0,
     cancelled: 0,
   }
   let completedFeesPKR = 0

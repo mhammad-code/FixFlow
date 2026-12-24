@@ -6,16 +6,22 @@ import gsap from 'gsap'
 // Original sweeping diagonal ribbon curve spanning the viewport.
 const RIBBON_PATH =
   'M-80 860 C160 660 220 260 520 180 C820 100 940 520 690 720 C440 920 210 660 360 440 C510 220 820 240 1090 120'
+const AUTH_ROUTE = /^\/(?:login|register)\/?$/i
 
 export default function PageTransition() {
   const { pathname } = useLocation()
+  const previousPath = useRef(pathname)
   const overlayRef = useRef(null)
   const fillRef = useRef(null)
   const pathRef = useRef(null)
 
   useLayoutEffect(() => {
     const overlay = overlayRef.current
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // The shared desktop auth frame animates these route changes itself.
+    const authSlide = previousPath.current !== pathname && AUTH_ROUTE.test(previousPath.current) &&
+      AUTH_ROUTE.test(pathname) && window.matchMedia('(min-width: 62rem)').matches
+    previousPath.current = pathname
+    if (authSlide || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       gsap.set(overlay, { autoAlpha: 0 })
       return
     }
@@ -34,14 +40,14 @@ export default function PageTransition() {
 
     let revealFrame
     const timeline = gsap.timeline()
-      .to(path, { strokeDashoffset: 0, strokeWidth: 320, duration: 0.3, ease: 'power2.out' })
-      .to(fill, { scaleY: 1, duration: 0.36, ease: 'power3.inOut' }, 0.14)
+      .to(path, { strokeDashoffset: 0, strokeWidth: 320, duration: 0.27, ease: 'power2.inOut' })
+      .to(fill, { scaleY: 1, duration: 0.31, ease: 'sine.inOut' }, 0.09)
       // Let the full orange cover paint even when two timeline steps share a frame.
       .call(() => {
         revealFrame = requestAnimationFrame(() => {
           revealFrame = requestAnimationFrame(() => gsap.set(overlay, { autoAlpha: 0 }))
         })
-      }, [], '+=0.08')
+      })
 
     return () => {
       timeline.kill()

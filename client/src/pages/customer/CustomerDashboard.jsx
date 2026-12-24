@@ -10,11 +10,13 @@ import BookingCard from '../../components/common/BookingCard.jsx'
 const FILTERS = [
   { key: '', label: 'All' },
   { key: 'pending', label: 'Pending' },
-  { key: 'accepted', label: 'Accepted' },
+  { key: 'awaiting_confirmation', label: 'Awaiting confirmation' },
+  { key: 'accepted', label: 'Confirmed' },
   { key: 'in_progress', label: 'In Progress' },
   { key: 'completed', label: 'Completed' },
   { key: 'cancelled', label: 'Cancelled' },
   { key: 'rejected', label: 'Rejected' },
+  { key: 'declined', label: 'Declined' },
 ]
 
 export default function CustomerDashboard() {
@@ -77,8 +79,8 @@ export default function CustomerDashboard() {
           <strong>{counts.total ?? 0}</strong>
         </article>
         <article className="stat-card stat-tone-butter">
-          <span>Pending</span>
-          <strong>{counts.pending ?? 0}</strong>
+          <span>Awaiting decision</span>
+          <strong>{(counts.pending ?? 0) + (counts.awaiting_confirmation ?? 0)}</strong>
         </article>
         <article className="stat-card stat-tone-sky">
           <span>Upcoming / active</span>

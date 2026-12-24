@@ -17,11 +17,22 @@ import { getOwnWorkerProfile, updateWorkerProfile } from './controllers/workerCo
 import { getOwnWorkerPhoto, uploadWorkerPhoto } from './controllers/workerPhotoController.js'
 import { checkOrigin } from './middleware/validationMiddleware.js'
 import { handleError } from './middleware/errorMiddleware.js'
+import { limitRequests, setBrowserSecurityHeaders } from './middleware/securityMiddleware.js'
 
 const app = express()
+app.disable('x-powered-by')
+const trustedProxy = process.env.NODE_ENV === 'production' && process.env.TRUSTED_PROXY?.trim()
+if (trustedProxy) app.set('trust proxy', trustedProxy)
+app.use(setBrowserSecurityHeaders)
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  next()
+})
+
+const limitWorkerPhotos = limitRequests('worker_photo', 8, 15 * 60 * 1000,
+  'Too many photo uploads. Please try again in 15 minutes.', true)
 
 function getHealth(req, res) {
-  res.set('Cache-Control', 'no-store')
   if (!isDatabaseReady()) {
     return res.status(503).json({
       error: { code: 'DATABASE_NOT_READY', message: 'API running. Database unavailable.' },
@@ -38,7 +49,8 @@ app.get('/api/worker/profile', requireAuth, requireRole('worker'), getOwnWorkerP
 app.patch('/api/worker/profile', requireAuth, requireRole('worker'), updateWorkerProfile)
 app.get('/api/worker/profile/photo', requireAuth, requireRole('worker'), getOwnWorkerPhoto)
 app.put('/api/worker/profile/photo', requireAuth, requireRole('worker'),
-  express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb', inflate: false }), uploadWorkerPhoto)
+  limitWorkerPhotos, express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb', inflate: false }),
+  uploadWorkerPhoto)
 app.use('/api/users', userRoutes)
 app.use('/api/categories', categoryRoutes)
 app.use('/api/auth', authRoutes)

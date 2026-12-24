@@ -5,6 +5,24 @@
 
 > The owner approved UI-15, completing visual approval for the redesign. Final QA remains open.
 
+> The owner moved deployment readiness ahead of the viva. A fresh backend pass at `51cb0e2` passed FF-401 and additional API checks in a disposable MongoDB database. See [PROGRESS.md](PROGRESS.md#pre-deployment-backend-verification) for coverage. The next release step is to choose the hosting target, configure HTTPS and the production database, and verify the deployed flows. FF-404 remains pending.
+
+> The [security review](PROGRESS.md#pre-deployment-owasp-security-review) led to API no-store headers, browser security headers, opt-in trusted proxy configuration, per-account booking and upload limits, and redacted security events. The intended host still needs live HTTPS, proxy, alerting and capacity verification.
+
+> Backend follow-up: Login compares against a public placeholder bcrypt hash for unknown accounts. The profile controllers use `returnDocument: 'after'`. The release snapshot includes the security middleware alongside the app and route changes.
+
+> Direct `/admin` checks passed in Chrome and Express for all four account states. [Local read-load results](PROGRESS.md#direct-admin-access-and-local-traffic-check) use 25 concurrent requests and disposable data. Peak capacity on the intended host is still unknown.
+
+> Worker profile photos now have [a crop preview](client/src/components/common/WorkerPhotoCrop.jsx) and a larger portrait on the account editor and public worker profile. The existing upload endpoint still validates the saved image and restricts upload to the signed-in worker.
+
+> Worker acceptance now waits for a customer decision. The booking date list shows only saved working weekdays. Chrome and isolated API checks passed. Existing accepted bookings remain confirmed. See [booking follow-up](PROGRESS.md#customer-confirmation-and-working-day-selection).
+
+> Fresh Login fields start blank and unlock on field interaction. The browser handles saved-login suggestions on the fields. The signup redirect still carries only the newly registered email.
+
+> The signup Customer option uses the Lucide `UserRound` person icon in [Register.jsx](client/src/pages/auth/Register.jsx).
+
+> The [release audit](PROGRESS.md#release-audit-with-50-worker-fixtures) verified the current local build and found a directory blocker. The API paginates correctly, but the UI only shows the first 12 results. Add browser pagination before public release, then verify the hosting and staging load gates.
+
 ## Mandatory Startup Reading Order
 
 Before modifying any file, read these six files in order:
@@ -28,7 +46,7 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
 | **Current active task** | FF-403 passed. T01–T14 and HQA have recorded verification. |
 | **Pending approval** | Start FF-404 viva rehearsal and submission materials. |
 | **Git snapshot** | The owner requested that the current redesign, worker profile requirements and documentation be committed and pushed to the existing GitHub remote on the feature branch. |
-| **Exact next task** | After approval, start **FF-404**. Check viva guide links and named functions, rehearse the main flows, and prepare the submission materials. |
+| **Exact next task** | Add directory pagination and verify that all pages are reachable in Chrome with more than 12 workers. Continue to hosting and staging checks afterward. FF-404 remains deferred. |
 
 ---
 
@@ -41,7 +59,8 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
 - **Auth copy follow-up:** Removed the booking-management and professional-join descriptions from Login and Registration. The existing account headings now lead directly into the forms with slightly more separation. Chromium verified both routes in Dark and Warm Cream at 1440, 768, 390 and 360 px, with no horizontal overflow; the client build passed.
 - **Footer motion:** Public footer links stay in normal flow. The photo eases out of a slight zoom and the fully inset wordmark rises as the photo band enters view. Reduced-motion users see the final artwork immediately.
 - **Footer photo and contact:** The public footer ends with the photo and FIXFLOW wordmark. The photo's upper 40% blends into the page background. A short copyright line sits above the photo and Public Contact shows the supplied WhatsApp number and email.
-- **Page transition:** [PageTransition.jsx](client/src/components/common/PageTransition.jsx) covers every pathname change before paint, fills the viewport orange and reveals the next route in one cut. Same-page anchors and reduced motion bypass the wipe.
+- **Page transition:** [PageTransition.jsx](client/src/components/common/PageTransition.jsx) eases into full orange at 400 ms on the GSAP timeline. Same-page anchors, desktop auth-to-auth navigation and reduced motion bypass the wipe.
+- **Auth shared frame:** [AuthLayout](client/src/components/common/AuthLayout.jsx) keeps the photo panel mounted between Login and Signup. Login is on the right and Signup is on the left on desktop. The 460 ms swap moves the fade to the form edge and preserves the photo direction. Login adapts its height and spacing to shorter screens. Narrow screens use the one-column form.
 
 - **Customer booking layout:** The owner removed the email verification trial and restored the previous signup and booking APIs. The new-booking form uses a focused [AppShell](client/src/components/common/AppShell.jsx) layout with a high-contrast back pill linking to the selected worker profile. Review the [booking previews](UI_REDESIGN.md) before final QA.
 
@@ -49,7 +68,7 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
 
 - **Worker profile navigation:** [AppShell](client/src/components/common/AppShell.jsx) resets both scroll containers on forward path changes, so opening a profile from the homepage starts at the top. Same-page filters, section anchors and browser history navigation bypass the reset.
 
-- **Latest photo change:** The hero and public footer use the same modern home photo by DARKMODE CINEMA, with separate crops. See [credits](README.md) and [previews](UI_REDESIGN.md). Worker and admin footers retain their workspace links. Older workshop previews are historical.
+- **Latest photo change:** The hero, desktop auth panel and public footer use Lisa Fotios's home-repair photograph. The footer reframes the worker's face above the wordmark. See [credits](README.md) and [previews](PROGRESS.md#auth-blend-and-footer-framing).
 - **Required worker profile fields:** [Profile](client/src/pages/Profile.jsx) requires a photo, service category, city, area, explicit visit fee and at least one working day. The shared WorkerProfile validator enforces those requirements for save and admin approval. FF-402 verified focus on the missing photo, JPEG storage and profile reload with an isolated test account.
 - **Personal details layout:** All three roles share a narrower account profile. Name, email and phone sit in three columns on wider screens and stack on phones.
 - **Dual Theme (mandatory across all pages):** Dark (`#141110` canvas, `#FAF3E4` text, `#EF4A23` orange) and Warm Cream (`#FAF3E4` canvas, `#141110` text, `#EF4A23` orange), toggled via `ThemeToggle.jsx` and persisted in `localStorage` (`fixflow-theme`). No hardcoded colors outside `:root` tokens.

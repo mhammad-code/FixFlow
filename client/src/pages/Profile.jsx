@@ -7,6 +7,7 @@ import { getCategories } from '../api/categoryApi.js'
 import { getOwnWorkerProfile, updateWorkerProfile, uploadWorkerPhoto } from '../api/workerApi.js'
 import StatusBadge from '../components/common/StatusBadge.jsx'
 import { WorkerAvatar } from '../components/common/WorkerCard.jsx'
+import WorkerPhotoCrop from '../components/common/WorkerPhotoCrop.jsx'
 
 const WEEKDAYS = [
   { value: 0, label: 'Sun' },
@@ -48,6 +49,8 @@ export default function Profile() {
   const [workerError, setWorkerError] = useState('')
   const [workerBusy, setWorkerBusy] = useState(false)
   const [photoBusy, setPhotoBusy] = useState(false)
+  const [selectedPhoto, setSelectedPhoto] = useState(null)
+  const [photoSelection, setPhotoSelection] = useState(0)
   const [photoError, setPhotoError] = useState('')
   const [photoMessage, setPhotoMessage] = useState('')
 
@@ -125,26 +128,37 @@ export default function Profile() {
     setWorkerError('')
   }
 
-  async function handlePhotoUpload(event) {
-    event.preventDefault()
+  function handlePhotoSelection(event) {
     if (photoBusy || workerBusy) return
-    const form = event.currentTarget
-    const file = form.elements.namedItem('workerPhoto').files[0]
+    const file = event.currentTarget.files[0]
+    event.currentTarget.value = ''
+    if (!file) return
     setPhotoError('')
     setPhotoMessage('')
 
-    if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
       setPhotoError('Choose a JPG, PNG, or WebP photo up to 5 MB.')
       return
     }
+    setSelectedPhoto(file)
+    setPhotoSelection(previous => previous + 1)
+  }
 
+  async function handlePhotoUpload(preparedPhoto) {
+    if (photoBusy || workerBusy) return
+    setPhotoError('')
     setPhotoBusy(true)
     try {
-      const { photoUrl } = await uploadWorkerPhoto(file)
+      const photo = await preparedPhoto
+      if (!photo) {
+        setPhotoError('Could not prepare the cropped photo. Please try again.')
+        return
+      }
+      const { photoUrl } = await uploadWorkerPhoto(photo)
       setWorkerProfile(previous => ({ ...previous, photoUrl }))
       setWorkerError('')
       setPhotoMessage('Profile photo saved.')
-      form.reset()
+      setSelectedPhoto(null)
     } catch (error) {
       setPhotoError(error.response?.data?.error?.message || 'Could not upload your photo. Please try again.')
     } finally {
@@ -268,24 +282,24 @@ export default function Profile() {
           )}
 
           {workerProfile && (
-            <form className="booking-form worker-photo-form" onSubmit={handlePhotoUpload}>
+            <div className="booking-form worker-photo-form">
               <WorkerAvatar name={name} photoUrl={workerProfile.photoUrl} />
               <div className="booking-field">
                 <label htmlFor="worker-photo">Profile photo (required)</label>
                 <p className="theme-muted text-sm" id="worker-photo-help">
-                  Upload a clear photo of yourself. JPG, PNG, or WebP up to 5 MB.
+                  Choose a clear photo of yourself, then crop it before saving. JPG, PNG, or WebP up to 5 MB.
                   Your photo appears on your public listing when it is visible.
                 </p>
-                <input id="worker-photo" name="workerPhoto" type="file" required
+                <input id="worker-photo" type="file" onChange={handlePhotoSelection}
                   accept="image/jpeg,image/png,image/webp" aria-describedby="worker-photo-help"
                   disabled={photoBusy || workerBusy} />
               </div>
+              {selectedPhoto && <WorkerPhotoCrop key={photoSelection} file={selectedPhoto}
+                busy={photoBusy} disabled={workerBusy} onSave={handlePhotoUpload}
+                onCancel={() => { setSelectedPhoto(null); setPhotoError('') }} />}
               {photoError && <p className="auth-error" role="alert">{photoError}</p>}
               {photoMessage && <p className="profile-success text-sm" role="status">{photoMessage}</p>}
-              <button className="auth-action booking-submit" type="submit" disabled={photoBusy || workerBusy}>
-                {photoBusy ? 'Uploading…' : workerProfile.photoUrl ? 'Replace Photo' : 'Upload Photo'}
-              </button>
-            </form>
+            </div>
           )}
 
           {!workerLoading && workerProfile && (

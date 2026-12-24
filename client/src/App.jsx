@@ -1,7 +1,8 @@
 // Route guests and signed-in accounts to the correct FixFlow screens.
-import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 import AppShell from './components/common/AppShell.jsx'
+import AuthLayout from './components/common/AuthLayout.jsx'
 import PageTransition from './components/common/PageTransition.jsx'
 import Home from './pages/Home.jsx'
 import Services from './pages/Services.jsx'
@@ -13,13 +14,14 @@ import WorkerDashboard from './pages/worker/WorkerDashboard.jsx'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import BookingDetails from './pages/BookingDetails.jsx'
 import NotFound from './pages/NotFound.jsx'
+import AdminAccessDenied from './pages/admin/AdminAccessDenied.jsx'
 import Register from './pages/auth/Register.jsx'
 import Login from './pages/auth/Login.jsx'
 
-function GuestRoute({ children }) {
+function GuestRoute() {
   const { user } = useAuth()
   const [params] = useSearchParams()
-  if (!user) return children
+  if (!user) return <Outlet />
   const selectedWorker = params.get('returnTo') || ''
   if (user.role === 'customer' && /^\/workers\/[a-f0-9]{24}$/i.test(selectedWorker)) {
     return <Navigate to={selectedWorker} replace />
@@ -50,8 +52,14 @@ function ProtectedBookingDetails() {
 }
 
 function ProtectedDashboard({ role }) {
-  const { user } = useAuth()
+  const { user, justLoggedOut } = useAuth()
+  if (!user && role === 'admin' && !justLoggedOut) {
+    return <Navigate to="/login" replace state={{ adminSignInRequired: true }} />
+  }
   if (!user) return <UnauthRedirect />
+  if (role === 'admin' && user.role !== 'admin') {
+    return <AdminAccessDenied dashboardPath={'/' + user.role} />
+  }
   if (user.role !== role) return <Navigate to={'/' + user.role} replace />
   if (role === 'customer') return <CustomerDashboard />
   if (role === 'worker') return <WorkerDashboard />
@@ -64,8 +72,12 @@ export default function App() {
       <PageTransition />
       <AuthProvider>
         <Routes>
-          <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
-          <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+          <Route element={<GuestRoute />}>
+            <Route element={<AuthLayout />}>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+            </Route>
+          </Route>
           <Route element={<AppShell />}>
             <Route index element={<Home />} />
             <Route path="/services" element={<Services />} />

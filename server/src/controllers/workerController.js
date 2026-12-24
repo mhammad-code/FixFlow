@@ -417,7 +417,7 @@ export async function updateWorkerProfile(req, res) {
   const updated = await WorkerProfile.findOneAndUpdate(
     { userId: req.user._id },
     { $set: updates },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).populate('categoryId', 'name slug').lean()
 
   res.json({

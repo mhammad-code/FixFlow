@@ -4,13 +4,17 @@ import User from '../models/User.js'
 import WorkerProfile from '../models/WorkerProfile.js'
 import { setSessionCookie, clearSessionCookie } from '../middleware/authMiddleware.js'
 
+const PASSWORD_HASH_COST = 12
+// Public placeholder hash at the same cost as account hashes. It belongs to no account.
+const MISSING_ACCOUNT_HASH = '$2b$12$HqUulBw3UEF4hk.4qYZcpOC92P5UG4mTe8vu5F7Tbf10TwiDAXw5K'
+
 function safeAccount(user) {
   return { id: user.id, name: user.name, email: user.email, role: user.role }
 }
 
 export async function register(req, res) {
   const { name, email, password, role } = req.body
-  const passwordHash = await bcrypt.hash(password, 12)
+  const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_COST)
   const user = await User.create({ name, email, passwordHash, role })
   if (role === 'worker') {
     try {
@@ -28,7 +32,8 @@ export async function register(req, res) {
 export async function login(req, res) {
   const { email, password } = req.body
   const user = await User.findOne({ email }).select('+passwordHash +sessionVersion')
-  if (!user || !await bcrypt.compare(password, user.passwordHash)) {
+  const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? MISSING_ACCOUNT_HASH)
+  if (!user || !passwordMatches) {
     return res.status(401).json({
       error: { code: 'LOGIN_FAILED', message: 'Incorrect email or password.' },
     })

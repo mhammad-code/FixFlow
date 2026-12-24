@@ -1,4 +1,4 @@
-// Let customers choose one of the next 14 Pakistan dates and an open hourly slot.
+// Show the worker's saved weekdays and load open hourly slots in Pakistan time.
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Clock } from 'lucide-react'
 import { getWorkerSlots } from '../../api/workerApi.js'
@@ -11,30 +11,33 @@ const DAY_FORMAT = new Intl.DateTimeFormat('en-PK', {
   month: 'short',
 })
 
-function buildNextDays(count = 14) {
+function buildWorkingDates(availableWeekdays) {
   const todayStr = new Date(Date.now() + PKT_OFFSET_MS).toISOString().slice(0, 10)
   const todayUtc = Date.parse(`${todayStr}T00:00:00.000Z`)
-  return Array.from({ length: count }, (_, index) => {
+  return Array.from({ length: 14 }, (_, index) => {
     const dayDate = new Date(todayUtc + index * 24 * 60 * 60 * 1000)
     const value = dayDate.toISOString().slice(0, 10)
     return {
+      weekday: dayDate.getUTCDay(),
       value,
       label: index === 0 ? `Today · ${DAY_FORMAT.format(dayDate)}` : DAY_FORMAT.format(dayDate),
     }
-  })
+  }).filter(day => availableWeekdays.includes(day.weekday))
 }
 
-export default function SlotPicker({ workerId, selectedSlot, onSelect, refreshKey = 0 }) {
-  const days = useMemo(() => buildNextDays(14), [])
-  const [selectedDate, setSelectedDate] = useState(days[0].value)
+export default function SlotPicker({ workerId, availableWeekdays, selectedSlot, onSelect, refreshKey = 0 }) {
+  const days = useMemo(() => buildWorkingDates(availableWeekdays), [availableWeekdays])
+  const [chosenDate, setChosenDate] = useState('')
+  const selectedDate = days.find(day => day.value === chosenDate)?.value ?? days[0]?.value ?? ''
   const [slots, setSlots] = useState([])
   const [status, setStatus] = useState('loading')
 
   useEffect(() => {
+    onSelect('')
+    if (!selectedDate) return
     const controller = new AbortController()
     setStatus('loading')
     setSlots([])
-    onSelect('')
 
     getWorkerSlots(workerId, selectedDate, controller.signal)
       .then(data => {
@@ -48,6 +51,10 @@ export default function SlotPicker({ workerId, selectedSlot, onSelect, refreshKe
     return () => controller.abort()
   }, [workerId, selectedDate, refreshKey, onSelect])
 
+  if (days.length === 0) {
+    return <p className="theme-muted" role="status">This professional has no working days available to book.</p>
+  }
+
   return (
     <div className="slot-picker">
       <div className="slot-field">
@@ -57,7 +64,7 @@ export default function SlotPicker({ workerId, selectedSlot, onSelect, refreshKe
         <select
           id="booking-date"
           value={selectedDate}
-          onChange={event => setSelectedDate(event.target.value)}
+          onChange={event => setChosenDate(event.target.value)}
         >
           {days.map(day => (
             <option key={day.value} value={day.value}>{day.label}</option>

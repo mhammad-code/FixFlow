@@ -5,17 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/src/assets/images/fixflow.svg" />
-    <script>
-      // Resolve the initial palette before loading styles or rendering the app.
-      let initialTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'cream'
-      try {
-        const saved = localStorage.getItem('fixflow-theme')
-        if (saved === 'dark' || saved === 'cream') initialTheme = saved
-      } catch {
-        // Keep the system preference when storage is unavailable.
-      }
-      document.documentElement.dataset.theme = initialTheme
-    </script>
+    <script src="/theme-init.js"></script>
     <link rel="stylesheet" href="/src/index.css" />
     <title>FixFlow</title>
   </head>
