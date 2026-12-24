@@ -64,7 +64,7 @@ Open [Register.jsx](client/src/pages/auth/Register.jsx). The parent [App.jsx](cl
 3. [authController.js](server/src/controllers/authController.js) runs `register`. It hashes the password with bcrypt, saves [User](server/src/models/User.js) and creates a pending, unavailable [WorkerProfile](server/src/models/WorkerProfile.js) for workers. A failed profile insert rolls back just the newly inserted user. [handleError](server/src/middleware/errorMiddleware.js) returns 409 for duplicate email.
 4. `safeAccount` returns only ID, name, email and role with 201. `handleRegister` opens Login with the query parameters and passes the account email in React Router state. `handleLogin` uses this email for the first sign-in form. The session cookie is issued after a successful login.
 
-**Demo.** Open [/register](http://127.0.0.1:5174/register) in demo mode and select Worker. `handleRoleChange()` updates the role, slides the selection indicator, and fades the form back in while keeping entered values. Try an address ending in `@gmail.9`, then register a fictional worker with a correctly formatted email. Log in from the next screen and look for pending status.
+**Demo.** Open [/register](http://127.0.0.1:5174/register) in demo mode and select Worker. `handleRoleChange()` fades the current form out, changes the role, then the layout effect slides the same form back into view. The fields keep entered values and the role outlines stay fixed. Try an address ending in `@gmail.9`, then register a fictional worker with a correctly formatted email. Log in from the next screen and look for pending status.
 
 - **Why hash passwords?** The database can verify a login using bcrypt without keeping the original password.
 - **Can a worker approve themselves?** The registration handler accepts no approval field. The profile defaults to pending.
@@ -235,7 +235,7 @@ Open [Footer.jsx](client/src/components/common/Footer.jsx) first. [AppShell.jsx]
 
 1. `Footer()` reuses [Logo.jsx](client/src/components/common/Logo.jsx) wrapped in a React Router `<Link to="/">`.
 2. `quickLinks` and `serviceLinks` render two labeled `<nav>` lists using `map()`. Service links pass the encoded category slug to `/services?category=<slug>`, matching H3.
-3. `showPlaceholders` reads `import.meta.env.DEV`. During local development/previews it displays plain text placeholders (`[contact email]`, `[phone number]`, `[social links]`). In production builds, Vite removes that column so no missing links or invented contact details appear.
+3. The public Contact section uses a WhatsApp click-to-chat link for the phone number and a `mailto:` link for the supplied email address.
 4. `new Date().getFullYear()` keeps the copyright year current automatically. Styling in [index.css](client/src/index.css) uses CSS variables only, so Dark and Warm Cream modes both work with no extra JS. No API call, authentication or database write is needed.
 
 **Demo.** Scroll to the bottom of the homepage in Dark and Warm Cream modes, click a service link (for example `Plumber`) and check that the URL ends in `/services?category=plumbing`. Check on mobile width (360px/390px) that columns stack cleanly.
@@ -275,6 +275,8 @@ Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/sr
 ## FF-202 - Personal details, worker profile and schedule controls
 
 Open [Profile.jsx](client/src/pages/Profile.jsx) first. All signed-in users can edit their own name and phone; workers also manage their service profile, visit fee, availability toggle and working days.
+
+The Personal Details form is shared by customers, workers and administrators. [index.css](client/src/index.css) keeps its fields in a compact desktop row and stacks them on phones.
 
 1. **Personal details:** `Profile()` loads the saved fields through `getMyProfile` in [userApi.js](client/src/api/userApi.js). `handleAccountSave` waits for a successful load, then calls `updateMyProfile` (`PATCH /api/users/me`). [userRoutes.js](server/src/routes/userRoutes.js) runs `requireAuth`, and `updateProfile` in [userController.js](server/src/controllers/userController.js) updates only allowlisted `name` and `phone` fields on [User](server/src/models/User.js).
 2. **Worker profile & schedule:** For workers, `Profile()` calls `getOwnWorkerProfile` (`GET /api/worker/profile`) and `updateWorkerProfile` (`PATCH /api/worker/profile`) in [workerApi.js](client/src/api/workerApi.js). [app.js](server/src/app.js) protects both with `requireAuth` and `requireRole('worker')`.
@@ -472,7 +474,7 @@ The public `Footer()` in [Footer.jsx](client/src/components/common/Footer.jsx) r
 Open [Footer.jsx](client/src/components/common/Footer.jsx) first. [AppShell.jsx](client/src/components/common/AppShell.jsx) renders it once below the React Router `<Outlet />`, so every shell page shares the same footer.
 
 1. The footer reuses [Logo.jsx](client/src/components/common/Logo.jsx), the shared Dark/Warm Cream CSS variables, the quick links, and the six `/services?category=<slug>` service links.
-2. Local development may show plain `[contact email]`, `[phone number]`, and `[social links]` placeholders through `import.meta.env.DEV`. Production builds hide that contact column instead of inventing details.
+2. The public Contact column links to WhatsApp and email in both development and production. There are no social profile links.
 3. The copyright year is generated with `new Date().getFullYear()`, and responsive styles keep the navigation groups readable at desktop, tablet and mobile widths.
 
 **Demo.** Scroll to the bottom in both themes, activate Quick Links and a service link, and resize to `390 px` and `360 px` to verify that all links remain visible and reachable without horizontal overflow.

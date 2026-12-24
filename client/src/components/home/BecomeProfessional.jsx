@@ -50,7 +50,6 @@ export default function BecomeProfessional() {
       aria-labelledby="professional-title"
     >
       <div className="professional-copy">
-        <span className="professional-badge">For Professionals</span>
         <h2 id="professional-title">
           TURN YOUR SKILLS<br />INTO <em>EARNINGS.</em>
         </h2>

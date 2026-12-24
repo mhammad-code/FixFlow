@@ -190,7 +190,7 @@ export default function Profile() {
   }
 
   return (
-    <main className="detail-page">
+    <main className="detail-page account-profile-page">
       <header className="services-header">
         <h1 className="services-title">
           Account <em>Profile.</em>
@@ -199,40 +199,42 @@ export default function Profile() {
       </header>
 
       <section className="detail-card profile-form-card">
-        <h2>Personal details</h2>
-        <form className="booking-form" onSubmit={handleAccountSave}>
-          <div className="booking-field">
-            <label htmlFor="profile-name">Full name</label>
-            <input
-              id="profile-name"
-              type="text"
-              minLength={2}
-              maxLength={80}
-              autoComplete="name"
-              value={name}
-              onChange={event => setName(event.target.value)}
-              disabled={accountLoadState !== 'ready'}
-              required
-            />
-          </div>
+        <h2 id="personal-details-heading">Personal details</h2>
+        <form className="booking-form personal-details-form" aria-labelledby="personal-details-heading" onSubmit={handleAccountSave}>
+          <div className="personal-details-fields">
+            <div className="booking-field">
+              <label htmlFor="profile-name">Full name</label>
+              <input
+                id="profile-name"
+                type="text"
+                minLength={2}
+                maxLength={80}
+                autoComplete="name"
+                value={name}
+                onChange={event => setName(event.target.value)}
+                disabled={accountLoadState !== 'ready'}
+                required
+              />
+            </div>
 
-          <div className="booking-field">
-            <label htmlFor="profile-email">Email address</label>
-            <input id="profile-email" type="email" value={user?.email || ''} disabled />
-          </div>
+            <div className="booking-field">
+              <label htmlFor="profile-email">Email address</label>
+              <input id="profile-email" type="email" value={user?.email || ''} disabled />
+            </div>
 
-          <div className="booking-field">
-            <label htmlFor="profile-phone">Phone number</label>
-            <input
-              id="profile-phone"
-              type="tel"
-              maxLength={24}
-              autoComplete="tel"
-              placeholder="e.g. 0300-1234567"
-              value={phone}
-              onChange={event => setPhone(event.target.value)}
-              disabled={accountLoadState !== 'ready'}
-            />
+            <div className="booking-field">
+              <label htmlFor="profile-phone">Phone number</label>
+              <input
+                id="profile-phone"
+                type="tel"
+                maxLength={24}
+                autoComplete="tel"
+                placeholder="e.g. 0300-1234567"
+                value={phone}
+                onChange={event => setPhone(event.target.value)}
+                disabled={accountLoadState !== 'ready'}
+              />
+            </div>
           </div>
 
           {accountLoadState === 'loading' && <p className="theme-muted" role="status">Loading personal details…</p>}

@@ -521,6 +521,43 @@ UI-14 and role-aware navigation approved by owner (`yes next]`). Completed the f
 - Added a paint-frame wait before removing the full orange overlay. Chromium verified full coverage on first load, Services, Login and Back at 1440 px Dark and 390 px Cream, and confirmed that anchors and reduced motion bypass the wipe.
 - FF-404 viva materials and FF-405 release backup remain open.
 
+## Footer top-edge blend
+
+- Added a theme-aware top fade to the public footer photo in [index.css](client/src/index.css). Chromium verified both themes at 1440 and 390 px. The lower fade and copyright strip stayed in place.
+
+## Personal details layout
+
+- Limited the shared Account Profile width and grouped name, email and phone in a responsive grid in [Profile.jsx](client/src/pages/Profile.jsx) and [index.css](client/src/index.css).
+- Chromium fixtures verified customer, worker and admin layouts in both themes at 1440, 768, 390 and 320 px. The email field stayed locked and Save details remained enabled after loading.
+
+## Footer top fade only
+
+- Removed the lower photo gradient and added a thin cream outline around the black and orange wordmark. Chromium verified the top fade, wordmark bounds and copyright in both themes at 1440, 390 and 320 px.
+- Lowered the wordmark and added a faint bottom fade that starts at 15% opacity. Chromium verified the wordmark stays inside the photo in both themes at 1440, 390 and 320 px.
+- Matched the lower fade tint to the active theme and increased its starting opacity to 30%. Both themes still fit the footer wordmark at 1440, 390 and 320 px.
+
+## Fixed signup role outlines
+
+- Replaced the moving signup outline with a fade on the selected background. The Worker note now expands below the fixed controls. A shorter fade distance keeps the fields visible during the switch.
+- Chromium verified unchanged border positions, preserved form values and reduced motion in both themes at 1440, 390 and 320 px.
+- Added an accent tint and a subtle label lift when focusing a signup field. Chromium verified all three fields in both themes at 1440 and 390 px, including reduced motion. Build passed.
+- Replaced the subtle role-content fade with a two-stage exit and entrance in [Register.jsx](client/src/pages/auth/Register.jsx). Chromium verified the role changes between stages, borders and fields stay intact, and reduced motion skips the animation at 1440, 390 and 320 px in both themes. Build passed.
+
+## Footer contact and minimum fade
+
+- The public [footer](client/src/components/common/Footer.jsx) now shows the supplied tap-to-call number, a clearly marked demo email in development, and no social links. Reduced the lower fade to 14% opacity at the edge.
+- Chromium verified the footer in both themes from 320 to 1440 px. The build passed and excluded the demo email from production.
+- Removed the introductory badge from Become a Professional and switched the footer’s bottom fade to the existing sky-blue token. Chromium verified both themes from 320 to 1440 px and confirmed the guest registration link stayed in place.
+- Updated the public Contact links to WhatsApp and the supplied email address. Chromium verified both link destinations and footer fit in both themes from 320 to 1440 px. Build passed.
+- Displayed the WhatsApp number in international format. Chromium verified the text and matching chat destination at 1920, 1440, 390 and 320 px. Reviewed the hero-to-services spacing separately.
+- Reduced the gap above Popular Services. Chromium measured 72 px at 1920 px, 65 px at 1440 px, and 44 px at 390 and 320 px.
+- Tightened that gap further to 43–48 px on desktop and 32 px on phones. Moved the short copyright into the public footer's brand column and removed the strip below the photo. Chromium verified both themes at four widths. Build passed.
+- Extended the upper footer blend to 40% of the photo band. Chromium verified the gradient and wordmark at 1440, 390 and 320 px in both themes.
+
+## Booking description field
+
+- Disabled manual resizing on the booking form textarea in [index.css](client/src/index.css). Chromium confirmed the four-row description still accepts text on desktop and mobile.
+
 ## Shared Logout button styling
 
 - Added a dedicated class to the shared Navbar Logout button and applied the orange brand fill without changing ThemeToggle. Chromium fixture checks verified Customer, Worker and Admin desktop navigation plus the mobile menu; `npm.cmd run build` passed with the existing bundle-size warning.

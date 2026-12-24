@@ -36,10 +36,11 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
 
 - **Signup follow-up:** Signup opens Login with the newly created account's email locked in that form. The email comes from the server response via React Router state. Chromium verified that simulated older autofill could not change the login request's email. FF-402 separately verified both roles' account creation with disposable MongoDB.
 - **Auth pages:** Login and registration share [AuthPageHeader.jsx](client/src/components/common/AuthPageHeader.jsx). Login keeps its narrow single-column card; registration uses a wider card with name and email side by side on larger screens, while retaining a single-column phone layout. The headings lead directly into the forms, and shorter screens scroll naturally.
-- **Auth feedback:** Field labels use semibold type, and both Customer/Worker options have orange outlines and text. Selection uses a sliding pill; form content fades in and rises slightly without remounting or clearing entered values. The Worker note collapses out of the Customer layout and expands smoothly when selected, and the motion respects reduced-motion preferences.
+- **Auth feedback:** Customer and Worker options keep fixed orange outlines. The signup form fades out before the role changes, then slides back with its entered values intact. Reduced motion switches roles immediately.
 - **Shared Logout action:** The shared navigation renders Logout with the orange brand fill for Customer, Worker and Admin accounts. The theme toggle is unchanged.
 - **Auth copy follow-up:** Removed the booking-management and professional-join descriptions from Login and Registration. The existing account headings now lead directly into the forms with slightly more separation. Chromium verified both routes in Dark and Warm Cream at 1440, 768, 390 and 360 px, with no horizontal overflow; the client build passed.
 - **Footer motion:** Public footer links stay in normal flow. The photo eases out of a slight zoom and the fully inset wordmark rises as the photo band enters view. Reduced-motion users see the final artwork immediately.
+- **Footer photo and contact:** The public footer ends with the photo and FIXFLOW wordmark. The photo's upper 40% blends into the page background. A short copyright line sits above the photo and Public Contact shows the supplied WhatsApp number and email.
 - **Page transition:** [PageTransition.jsx](client/src/components/common/PageTransition.jsx) covers every pathname change before paint, fills the viewport orange and reveals the next route in one cut. Same-page anchors and reduced motion bypass the wipe.
 
 - **Customer booking layout:** The owner removed the email verification trial and restored the previous signup and booking APIs. The new-booking form uses a focused [AppShell](client/src/components/common/AppShell.jsx) layout with a high-contrast back pill linking to the selected worker profile. Review the [booking previews](UI_REDESIGN.md) before final QA.
@@ -48,8 +49,9 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
 
 - **Worker profile navigation:** [AppShell](client/src/components/common/AppShell.jsx) resets both scroll containers on forward path changes, so opening a profile from the homepage starts at the top. Same-page filters, section anchors and browser history navigation bypass the reset.
 
-- **Latest photo change:** The hero and public footer use the same modern home photo by DARKMODE CINEMA, with separate crops. See [credits](README.md) and [previews](UI_REDESIGN.md). The footer keeps the soft bottom fade behind black `FIX` and orange `FLOW`. Worker and admin footers retain their workspace links. Older workshop previews are historical.
+- **Latest photo change:** The hero and public footer use the same modern home photo by DARKMODE CINEMA, with separate crops. See [credits](README.md) and [previews](UI_REDESIGN.md). Worker and admin footers retain their workspace links. Older workshop previews are historical.
 - **Required worker profile fields:** [Profile](client/src/pages/Profile.jsx) requires a photo, service category, city, area, explicit visit fee and at least one working day. The shared WorkerProfile validator enforces those requirements for save and admin approval. FF-402 verified focus on the missing photo, JPEG storage and profile reload with an isolated test account.
+- **Personal details layout:** All three roles share a narrower account profile. Name, email and phone sit in three columns on wider screens and stack on phones.
 - **Dual Theme (mandatory across all pages):** Dark (`#141110` canvas, `#FAF3E4` text, `#EF4A23` orange) and Warm Cream (`#FAF3E4` canvas, `#141110` text, `#EF4A23` orange), toggled via `ThemeToggle.jsx` and persisted in `localStorage` (`fixflow-theme`). No hardcoded colors outside `:root` tokens.
 - **Typography (UI-01 approved):** Local `Archivo Variable` (weight `700`, width `72%` hero / `88%` headings / `85%` compact desktop nav), `DM Sans Variable` body/forms, `Space Grotesk Variable` logo wordmark.
 - **Navbar (UI-02 approved):** Sticky floating pill header with equal outer grid tracks (centered nav pill), hand-drawn SVG link underlines, mobile hamburger menu, and role-aware bottom dock.
@@ -58,13 +60,14 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
   - Per owner request on 24 Dec 2026, removed the bottom horizontal `.hero-marquee` strip and unused GSAP ScrollTrigger marquee code from `Hero.jsx` and `index.css`.
   - Updated Hero previews: [Dark 1440 px](docs/screenshots/ui03-hero-nomarquee-dark-1440.png) | [Cream 1440 px](docs/screenshots/ui03-hero-nomarquee-cream-1440.png)
 - **Popular Services (UI-04 approved):**
+  - The gap above the section is 43–48 px at desktop sizes and 32 px on narrow phones.
   - Reference-inspired framed photographic cards (`PopularServices.jsx`, `ServiceCard.jsx`) using `orange`, `sky`, `butter`, `sage`, `pink`, and derived `lavender` frame tokens, `01`–`06` index pills, circular `↗` arrows, dark bottom scrims, and bold uppercase `Archivo Variable` labels.
 - **Featured Professionals (UI-05 approved):**
   - Editorial `FEATURED` / *`PROFESSIONALS`* heading, pill `VIEW ALL →` link, 2px borders, accented avatar rings, tabular PKR fees, pill `VIEW PROFILE ↗` buttons, and `ScrollTrigger` stagger reveal (`FeaturedProfessionals.jsx`, shared `WorkerCard.jsx`).
 - **How It Works (UI-06 approved):**
   - Restored open dashed timeline with circular accented icon rings (`orange` / `sky` / `butter`), pill step numbers (`01`–`03`), hover ring fill, and editorial `HOW IT` *`WORKS`* heading (`HowItWorks.jsx`).
 - **Become a Professional (UI-07 approved):**
-  - Bold editorial recruitment banner (`BecomeProfessional.jsx`) with `FOR PROFESSIONALS` pill, `TURN YOUR SKILLS / INTO EARNINGS.` heading, subtle orange corner tint, 2px borders, pill CTA with hover arrow nudge, and `ScrollTrigger` reveal. Role logic preserved (guest → `/register?role=worker`, worker → `/worker`, other roles → separate-account note).
+  - Bold editorial recruitment banner (`BecomeProfessional.jsx`) with `TURN YOUR SKILLS / INTO EARNINGS.` heading, subtle orange corner tint, 2px borders, pill CTA with hover arrow nudge, and `ScrollTrigger` reveal. Role logic preserved (guest → `/register?role=worker`, worker → `/worker`, other roles → separate-account note).
 - **UI-15 — Remaining Pages and Visual Consistency (approved):**
   - Updated `Profile.jsx` (`ACCOUNT PROFILE.` editorial heading, shared `<StatusBadge />` for worker approval, `.auth-error` alerts, single-line `.profile-button-row .booking-submit`) and `NotFound.jsx` (centered editorial `404` card with role-aware `Back to Dashboard` / `Back to Home` button).
   - **UI-15 Previews:**

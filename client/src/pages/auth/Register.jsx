@@ -1,5 +1,5 @@
 // Let guests choose a customer or worker account and register securely.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, BriefcaseBusiness, Eye, EyeOff, House } from 'lucide-react'
 import AuthBackdrop from '../../components/common/AuthBackdrop.jsx'
@@ -13,29 +13,46 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [isRoleContentEntering, setIsRoleContentEntering] = useState(false)
-  const roleTransitionFrameRef = useRef(null)
+  const [isRoleSwitching, setIsRoleSwitching] = useState(false)
+  const roleContentRef = useRef(null)
+  const roleAnimationRef = useRef(null)
 
   function handleRoleChange(nextRole) {
-    if (nextRole === role) return
+    if (nextRole === role || isRoleSwitching || busy) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setRole(nextRole)
+      return
+    }
 
-    setRole(nextRole)
-    setIsRoleContentEntering(true)
-    if (roleTransitionFrameRef.current !== null) cancelAnimationFrame(roleTransitionFrameRef.current)
-    roleTransitionFrameRef.current = requestAnimationFrame(() => {
-      roleTransitionFrameRef.current = requestAnimationFrame(() => {
-        setIsRoleContentEntering(false)
-        roleTransitionFrameRef.current = null
-      })
-    })
+    setIsRoleSwitching(true)
+    // Keep the fields mounted so their values survive the role change.
+    const leave = roleContentRef.current.animate([
+      { opacity: 1, transform: 'translateY(0)' },
+      { opacity: 0, transform: 'translateY(-10px)' },
+    ], { duration: 155, easing: 'ease-in', fill: 'forwards' })
+    roleAnimationRef.current = leave
+    leave.onfinish = () => setRole(nextRole)
   }
 
-  useEffect(() => () => {
-    if (roleTransitionFrameRef.current !== null) cancelAnimationFrame(roleTransitionFrameRef.current)
-  }, [])
+  useLayoutEffect(() => {
+    if (!roleAnimationRef.current) return
+    roleAnimationRef.current.cancel()
+    const reveal = roleContentRef.current.animate([
+      { opacity: 0, transform: 'translateY(22px) scale(0.985)' },
+      { opacity: 1, transform: 'translateY(0) scale(1)' },
+    ], { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    roleAnimationRef.current = reveal
+    reveal.onfinish = () => {
+      roleAnimationRef.current = null
+      setIsRoleSwitching(false)
+    }
+  }, [role])
+
+  useEffect(() => () => roleAnimationRef.current?.cancel(), [])
 
   async function handleRegister(event) {
     event.preventDefault()
+    if (busy || isRoleSwitching) return
     const fields = Object.fromEntries(new FormData(event.currentTarget))
     setBusy(true)
     setError('')
@@ -69,8 +86,7 @@ export default function Register() {
           <form className="auth-form" onSubmit={handleRegister}>
             <fieldset className="auth-fieldset">
               <legend>How will you use FixFlow?</legend>
-              <div className="auth-role-grid" data-active-role={role}>
-                <span className="register-role-indicator" aria-hidden="true" />
+              <div className="auth-role-grid">
                 {['customer', 'worker'].map((option) => {
                   const Icon = option === 'customer' ? House : BriefcaseBusiness
                   const label = option === 'customer' ? 'Customer' : 'Worker'
@@ -96,17 +112,13 @@ export default function Register() {
                 className={`register-role-note-slot${role === 'worker' ? ' is-visible' : ''}`}
                 aria-live="polite"
               >
-                <div className={`register-role-note-content${isRoleContentEntering ? ' is-entering' : ''}`}>
-                  {role === 'worker' && (
-                    <p className="auth-role-note">
-                      Get approved to receive bookings.
-                    </p>
-                  )}
+                <div className="register-role-note-content" aria-hidden={role !== 'worker'}>
+                  <p className="auth-role-note">Get approved to receive bookings.</p>
                 </div>
               </div>
             </fieldset>
 
-            <div className={`register-role-content${isRoleContentEntering ? ' is-entering' : ''}`}>
+            <div className="register-role-content" ref={roleContentRef}>
               <div className="register-field-grid">
                 <div className="auth-field">
                   <label htmlFor="name">Full name</label>
@@ -168,7 +180,7 @@ export default function Register() {
                 </p>
               )}
 
-              <button className="auth-action" type="submit" disabled={busy}>
+              <button className="auth-action" type="submit" disabled={busy || isRoleSwitching}>
                 <span>{busy ? 'Creating account...' : 'Create account'}</span>
                 <ArrowRight size={18} aria-hidden="true" />
               </button>

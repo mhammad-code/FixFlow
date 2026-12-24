@@ -108,7 +108,7 @@ Set the section ID to become-a-professional. Use a quiet charcoal panel with **T
 
 #### H7. Footer
 
-Finish with FixFlow branding, quick links, the same six service links, [contact email], [phone number], [social links] and a copyright line using the current year. Keep unavailable links as plain placeholders in previews. Hide missing links in production. Avoid repeated promotional copy.
+Include FixFlow branding, quick links, the same six service links, the WhatsApp contact number and the supplied email address. Place the current-year copyright in the brand column above the public footer photo. Keep social profile links out of the footer.
 
 ### Photography policy
 

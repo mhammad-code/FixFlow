@@ -20,9 +20,6 @@ const serviceLinks = [
   ['Cleaning', 'cleaning'],
 ]
 
-// Show plain contact placeholders only during local preview/development.
-const showPlaceholders = import.meta.env.DEV
-
 export default function Footer() {
   const { user } = useAuth()
   const currentYear = new Date().getFullYear()
@@ -58,12 +55,13 @@ export default function Footer() {
   return (
     <footer className="site-footer" aria-label="Footer">
       <div className="footer-inner">
-        <div className={showPlaceholders ? 'footer-grid has-contact' : 'footer-grid'}>
+        <div className="footer-grid">
           <div className="footer-brand">
             <Link className="footer-logo-link" to="/" aria-label="FixFlow home">
               <Logo />
             </Link>
             <p className="footer-tagline">Expert help, right at home.</p>
+            <p className="footer-copyright">&copy; {currentYear} FixFlow</p>
           </div>
 
           <nav className="footer-group" aria-label="Quick links">
@@ -88,16 +86,17 @@ export default function Footer() {
             </ul>
           </nav>
 
-          {showPlaceholders && (
-            <div className="footer-group">
-              <h2>Contact</h2>
-              <ul className="footer-placeholders">
-                <li>[contact email]</li>
-                <li>[phone number]</li>
-                <li>[social links]</li>
-              </ul>
-            </div>
-          )}
+          <div className="footer-group footer-contact">
+            <h2>Contact</h2>
+            <ul>
+              <li>
+                <a href="https://wa.me/923241282469" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp with FixFlow at +92 324 1282469">
+                  +92 324 1282469
+                </a>
+              </li>
+              <li><a href="mailto:fixflow@gmail.com">fixflow@gmail.com</a></li>
+            </ul>
+          </div>
         </div>
       </div>
 
@@ -109,10 +108,6 @@ export default function Footer() {
         </p>
       </div>
 
-      <div className="footer-bottom">
-        <p>&copy; {currentYear} FixFlow. All rights reserved.</p>
-        <p>Expert help, right at home.</p>
-      </div>
     </footer>
   )
 }
