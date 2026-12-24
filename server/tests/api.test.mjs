@@ -1,8 +1,11 @@
-// Automated API verification matrix (FF-401) against the isolated fixflow_test database.
+// Verify the FF-401 API cases against a disposable local database.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import { randomUUID } from 'node:crypto'
 import mongoose from 'mongoose'
+import jwt from 'jsonwebtoken'
+import sharp from 'sharp'
 import app from '../src/app.js'
 import User from '../src/models/User.js'
 import Category from '../src/models/Category.js'
@@ -10,35 +13,37 @@ import WorkerProfile from '../src/models/WorkerProfile.js'
 import Booking from '../src/models/Booking.js'
 import Review from '../src/models/Review.js'
 
-const TEST_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/fixflow_test'
-if (!TEST_URI.endsWith('_test')) {
-  throw new Error(`Refusing to run destructive tests against non-test URI: ${TEST_URI}`)
+if (process.env.TEST_MONGODB_URI !== undefined) {
+  throw new Error('Unset TEST_MONGODB_URI. Tests create their own database on local MongoDB.')
 }
 
-process.env.JWT_SECRET = process.env.JWT_SECRET || 'fixflow_test_secret_at_least_32_characters_long_12345'
-process.env.CLIENT_ORIGIN = 'http://127.0.0.1:5173'
+const testDatabaseName = `fixflow_test_${randomUUID().replaceAll('-', '')}`
+const testOrigin = 'http://127.0.0.1:5173'
+process.env.JWT_SECRET = randomUUID() + randomUUID()
+process.env.CLIENT_ORIGIN = testOrigin
 
 let server
 let baseUrl
-let category
+let ownsTestDatabase = false
 
 function extractCookie(res) {
   const header = res.headers.getSetCookie?.() || []
   return header.map(c => c.split(';')[0]).join('; ')
 }
 
-async function api(path, { method = 'GET', body, cookie } = {}) {
-  const headers = { Origin: 'http://127.0.0.1:5173' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+async function api(path, { method = 'GET', body, cookie, contentType = 'application/json' } = {}) {
+  const headers = { Origin: testOrigin }
+  if (body !== undefined) headers['Content-Type'] = contentType
   if (cookie) headers.Cookie = cookie
   const res = await fetch(`${baseUrl}${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: contentType === 'application/json' ? JSON.stringify(body) : body,
   })
-  const text = await res.text()
-  const json = text ? JSON.parse(text) : null
-  return { status: res.status, json, cookie: extractCookie(res) }
+  const responseType = res.headers.get('content-type') || ''
+  const json = responseType.startsWith('application/json') ? await res.json() : null
+  const image = responseType.startsWith('image/') ? Buffer.from(await res.arrayBuffer()) : null
+  return { status: res.status, json, image, cookie: extractCookie(res) }
 }
 
 function nextFutureHourPKT(daysAhead = 2, hourPKT = 11) {
@@ -49,17 +54,31 @@ function nextFutureHourPKT(daysAhead = 2, hourPKT = 11) {
   return `${dateStr}T${String(hourPKT).padStart(2, '0')}:00:00+05:00`
 }
 
+async function loginRegisteredAccount(registration) {
+  assert.equal(registration.status, 201)
+  assert.equal(registration.cookie, '')
+  const session = await api('/auth/login', {
+    method: 'POST',
+    body: { email: registration.json.data.email, password: 'password123' },
+  })
+  assert.equal(session.status, 200)
+  assert.ok(session.cookie)
+  return session
+}
+
 test.before(async () => {
-  await mongoose.connect(TEST_URI)
-  await Promise.all([User.init(), Category.init(), WorkerProfile.init(), Booking.init(), Review.init()])
-  await Promise.all([
-    User.deleteMany({}),
-    Category.deleteMany({}),
-    WorkerProfile.deleteMany({}),
-    Booking.deleteMany({}),
-    Review.deleteMany({}),
-  ])
-  category = await Category.create({ slug: 'plumbing', name: 'Plumber', iconKey: 'Wrench', active: true })
+  // Disable automatic writes until the generated database is confirmed empty.
+  await mongoose.connect('mongodb://127.0.0.1:27017', {
+    dbName: testDatabaseName, autoCreate: false, autoIndex: false, serverSelectionTimeoutMS: 5000,
+  })
+  assert.equal(mongoose.connection.name, testDatabaseName)
+  assert.equal((await mongoose.connection.db.listCollections().toArray()).length, 0)
+  ownsTestDatabase = true
+  for (const model of [User, Category, WorkerProfile, Booking, Review]) {
+    await model.createCollection()
+    await model.createIndexes()
+  }
+  await Category.create({ slug: 'plumbing', name: 'Plumber', iconKey: 'Wrench', active: true })
   server = http.createServer(app)
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address()
@@ -67,29 +86,32 @@ test.before(async () => {
 })
 
 test.after(async () => {
-  await Promise.all([
-    User.deleteMany({}),
-    Category.deleteMany({}),
-    WorkerProfile.deleteMany({}),
-    Booking.deleteMany({}),
-    Review.deleteMany({}),
-  ])
-  if (server) await new Promise(resolve => server.close(resolve))
-  await mongoose.disconnect()
+  try {
+    if (server) await new Promise(resolve => server.close(resolve))
+    if (ownsTestDatabase && mongoose.connection.name === testDatabaseName) {
+      await mongoose.connection.dropDatabase()
+    }
+  } finally {
+    await mongoose.disconnect()
+  }
 })
 
 test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', async () => {
   // T01: Register duplicate email with different casing -> 409
-  const c1 = await api('/auth/register', {
+  const c1 = await loginRegisteredAccount(await api('/auth/register', {
     method: 'POST',
     body: { name: 'Ali Customer', email: 'ali@test.example', password: 'password123', role: 'customer' },
-  })
-  assert.equal(c1.status, 201)
+  }))
   const c1Dup = await api('/auth/register', {
     method: 'POST',
     body: { name: 'Ali Dup', email: 'ALI@test.example', password: 'password123', role: 'customer' },
   })
   assert.equal(c1Dup.status, 409)
+  const malformedSignup = await api('/auth/register', {
+    method: 'POST',
+    body: { name: 'Invalid Email', email: 'invalid@gmail.9', password: 'password123', role: 'worker' },
+  })
+  assert.equal(malformedSignup.status, 400)
 
   // Public admin signup must fail
   const badAdmin = await api('/auth/register', {
@@ -99,11 +121,10 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   assert.equal(badAdmin.status, 400)
 
   // Second customer for ownership & concurrency checks
-  const c2 = await api('/auth/register', {
+  const c2 = await loginRegisteredAccount(await api('/auth/register', {
     method: 'POST',
     body: { name: 'Sara Customer', email: 'sara@test.example', password: 'password123', role: 'customer' },
-  })
-  assert.equal(c2.status, 201)
+  }))
 
   // T02: Wrong password -> 401
   const badLogin = await api('/auth/login', {
@@ -111,6 +132,11 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
     body: { email: 'ali@test.example', password: 'wrongpassword' },
   })
   assert.equal(badLogin.status, 401)
+  const expiredToken = jwt.sign({ version: 0 }, process.env.JWT_SECRET, {
+    subject: c1.json.data.id, audience: 'fixflow', expiresIn: -1, algorithm: 'HS256',
+  })
+  assert.equal((await api('/auth/me', { cookie: `fixflow=${expiredToken}` })).status, 401)
+  assert.equal((await api('/auth/me', { cookie: c1.cookie })).status, 200)
 
   // T03: Non-admin cannot access admin endpoints
   const nonAdmin = await api('/admin/workers', { cookie: c1.cookie })
@@ -119,11 +145,10 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   assert.equal(nonAdminUsers.status, 403)
 
   // Register worker (starts pending and unavailable)
-  const w1 = await api('/auth/register', {
+  const w1 = await loginRegisteredAccount(await api('/auth/register', {
     method: 'POST',
     body: { name: 'Bilal Worker', email: 'bilal@test.example', password: 'password123', role: 'worker' },
-  })
-  assert.equal(w1.status, 201)
+  }))
   const workerId = w1.json.data.id
 
   // T04: Pending worker is hidden from public endpoints and cannot be booked
@@ -136,21 +161,35 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   })
   assert.equal(bookPending.status, 404)
 
-  // Complete worker profile (trying to pass approval: 'approved' must be ignored)
+  // Check required fields, persist a fixture photo and complete the worker profile.
+  const profileFields = {
+    categorySlug: 'plumbing',
+    city: 'Lahore',
+    area: 'Gulberg',
+    bio: 'Experienced plumber',
+    experienceYears: 5,
+    visitFeePKR: 900,
+    availableWeekdays: [0, 1, 2, 3, 4, 5, 6],
+    available: true,
+    approval: 'approved',
+  }
+  const missingPhoto = await api('/worker/profile', {
+    method: 'PATCH', cookie: w1.cookie, body: profileFields,
+  })
+  assert.equal(missingPhoto.status, 400)
+  assert.equal(missingPhoto.json.error.code, 'INCOMPLETE_PROFILE')
+  const photo = await sharp({ create: { width: 16, height: 16, channels: 3, background: 'black' } })
+    .png().toBuffer()
+  const upload = await api('/worker/profile/photo', {
+    method: 'PUT', cookie: w1.cookie, body: photo, contentType: 'image/png',
+  })
+  assert.equal(upload.status, 200)
+  const ownPhoto = await api('/worker/profile/photo', { cookie: w1.cookie })
+  assert.equal(ownPhoto.status, 200)
+  assert.equal((await sharp(ownPhoto.image).metadata()).format, 'jpeg')
+  assert.equal((await api(`/workers/${workerId}/photo`)).status, 404)
   const profUpdate = await api('/worker/profile', {
-    method: 'PATCH',
-    cookie: w1.cookie,
-    body: {
-      categorySlug: 'plumbing',
-      city: 'Lahore',
-      area: 'Gulberg',
-      bio: 'Experienced plumber',
-      experienceYears: 5,
-      visitFeePKR: 900,
-      availableWeekdays: [0, 1, 2, 3, 4, 5, 6],
-      available: true,
-      approval: 'approved',
-    },
+    method: 'PATCH', cookie: w1.cookie, body: profileFields,
   })
   assert.equal(profUpdate.status, 200)
   assert.equal(profUpdate.json.data.approval, 'pending')
@@ -166,6 +205,15 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
     body: { email: 'admin@test.example', password: 'password123' },
   })
   assert.equal(adminLogin.status, 200)
+  const otherWorker = await loginRegisteredAccount(await api('/auth/register', {
+    method: 'POST',
+    body: { name: 'Unassigned Worker', email: 'other-worker@test.example', password: 'password123', role: 'worker' },
+  }))
+  const incompleteApproval = await api(`/admin/workers/${otherWorker.json.data.id}/approval`, {
+    method: 'PATCH', cookie: adminLogin.cookie, body: { approval: 'approved' },
+  })
+  assert.equal(incompleteApproval.status, 400)
+  assert.equal(incompleteApproval.json.error.code, 'INCOMPLETE_PROFILE')
 
   // Reject worker then resubmit then approve
   const rejectRes = await api(`/admin/workers/${workerId}/approval`, {
@@ -195,14 +243,39 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   // Approved worker is now visible in public API
   const publicWorker = await api(`/workers/${workerId}`)
   assert.equal(publicWorker.status, 200)
+  const publicPhoto = await api(`/workers/${workerId}/photo`)
+  assert.equal(publicPhoto.status, 200)
+  assert.deepEqual(publicPhoto.image, ownPhoto.image)
 
-  // T05: Past/off-hour slot rejected
-  const pastBook = await api('/bookings', {
-    method: 'POST',
-    cookie: c1.cookie,
-    body: { workerId, scheduledAt: '2020-01-01T10:00:00+05:00', address: '123 Test Street', issue: 'Old date' },
+  // T05: Reject past, off-hour and out-of-range times without storing a booking.
+  const unavailableDay = nextFutureHourPKT(3, 11)
+  const weekday = new Date(unavailableDay.slice(0, 10)).getUTCDay()
+  assert.equal((await api('/worker/profile', {
+    method: 'PATCH', cookie: w1.cookie,
+    body: { availableWeekdays: profileFields.availableWeekdays.filter(day => day !== weekday) },
+  })).status, 200)
+  const unavailableBooking = await api('/bookings', {
+    method: 'POST', cookie: c1.cookie,
+    body: { workerId, scheduledAt: unavailableDay, address: '123 Test Street', issue: 'Unavailable day' },
   })
-  assert.equal(pastBook.status, 400)
+  assert.equal(unavailableBooking.status, 400)
+  assert.equal(unavailableBooking.json.error.code, 'DAY_UNAVAILABLE')
+  assert.equal((await api('/worker/profile', {
+    method: 'PATCH', cookie: w1.cookie, body: { availableWeekdays: profileFields.availableWeekdays },
+  })).status, 200)
+  for (const scheduledAt of [
+    '2020-01-01T10:00:00+05:00',
+    nextFutureHourPKT(2, 11).replace(':00:00', ':30:00'),
+    nextFutureHourPKT(2, 8),
+    nextFutureHourPKT(16, 11),
+  ]) {
+    const invalidBooking = await api('/bookings', {
+      method: 'POST', cookie: c1.cookie,
+      body: { workerId, scheduledAt, address: '123 Test Street', issue: 'Invalid date' },
+    })
+    assert.equal(invalidBooking.status, 400)
+  }
+  assert.equal(await Booking.countDocuments(), 0)
 
   // T06: Two concurrent bookings for the same worker & hour -> 1 success (201) + 1 conflict (409)
   const slotIso = nextFutureHourPKT(3, 12)
@@ -210,19 +283,28 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
     api('/bookings', {
       method: 'POST',
       cookie: c1.cookie,
-      body: { workerId, scheduledAt: slotIso, address: 'House 1 Test Block', issue: 'Kitchen sink leak' },
+      body: {
+        workerId, scheduledAt: slotIso, address: 'House 1 Test Block',
+        issue: 'Kitchen sink leak', customerId: c2.json.data.id,
+      },
     }),
     api('/bookings', {
       method: 'POST',
       cookie: c2.cookie,
-      body: { workerId, scheduledAt: slotIso, address: 'House 2 Test Block', issue: 'Bathroom tap leak' },
+      body: {
+        workerId, scheduledAt: slotIso, address: 'House 2 Test Block',
+        issue: 'Bathroom tap leak', customerId: c1.json.data.id,
+      },
     }),
   ])
   const statuses = [r1.status, r2.status].sort()
   assert.deepEqual(statuses, [201, 409])
+  assert.equal(await Booking.countDocuments({ workerId, scheduledAt: new Date(slotIso) }), 1)
   const winningBooking = r1.status === 201 ? r1.json.data : r2.json.data
   const winnerCookie = r1.status === 201 ? c1.cookie : c2.cookie
   const loserCookie = r1.status === 201 ? c2.cookie : c1.cookie
+  const storedBooking = await Booking.findById(winningBooking.id)
+  assert.equal(String(storedBooking.customerId), r1.status === 201 ? c1.json.data.id : c2.json.data.id)
 
   // T08: Changing worker fee leaves existing booking fee snapshot untouched
   await api('/worker/profile', { method: 'PATCH', cookie: w1.cookie, body: { visitFeePKR: 1500 } })
@@ -237,9 +319,19 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   })
   assert.equal(badComplete.status, 409)
 
-  // T10: Second customer cannot read or cancel someone else's booking
+  // T10: Another customer or an unassigned worker cannot access the booking.
   const otherRead = await api(`/bookings/${winningBooking.id}`, { cookie: loserCookie })
   assert.equal(otherRead.status, 404)
+  const otherCancel = await api(`/bookings/${winningBooking.id}/status`, {
+    method: 'PATCH', cookie: loserCookie, body: { action: 'cancel' },
+  })
+  assert.equal(otherCancel.status, 404)
+  const unrelatedRead = await api(`/bookings/${winningBooking.id}`, { cookie: otherWorker.cookie })
+  assert.equal(unrelatedRead.status, 404)
+  const unrelatedReject = await api(`/bookings/${winningBooking.id}/status`, {
+    method: 'PATCH', cookie: otherWorker.cookie, body: { action: 'reject' },
+  })
+  assert.equal(unrelatedReject.status, 404)
 
   // T07: Cancel booking -> slot released -> loser can rebook the same hour
   const cancelRes = await api(`/bookings/${winningBooking.id}/status`, {
@@ -273,12 +365,25 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
     body: { action: 'start' },
   })
   assert.equal(startRes.status, 200)
+  const activeCancel = await api(`/bookings/${rebook.json.data.id}/status`, {
+    method: 'PATCH', cookie: loserCookie, body: { action: 'cancel' },
+  })
+  assert.equal(activeCancel.status, 409)
   const completeRes = await api(`/bookings/${rebook.json.data.id}/status`, {
     method: 'PATCH',
     cookie: w1.cookie,
     body: { action: 'complete' },
   })
   assert.equal(completeRes.status, 200)
+
+  const unauthorizedReview = await api(`/bookings/${rebook.json.data.id}/review`, {
+    method: 'POST', cookie: winnerCookie, body: { rating: 5, comment: 'Not my visit' },
+  })
+  assert.equal(unauthorizedReview.status, 403)
+  const invalidRating = await api(`/bookings/${rebook.json.data.id}/review`, {
+    method: 'POST', cookie: loserCookie, body: { rating: 6, comment: 'Out of range' },
+  })
+  assert.equal(invalidRating.status, 400)
 
   const reviewOk = await api(`/bookings/${rebook.json.data.id}/review`, {
     method: 'POST',
@@ -297,4 +402,8 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   const ratedWorker = await api(`/workers/${workerId}`)
   assert.equal(ratedWorker.json.data.reviewCount, 1)
   assert.equal(ratedWorker.json.data.rating, 5)
+
+  const logout = await api('/auth/logout', { method: 'POST', cookie: c1.cookie })
+  assert.equal(logout.status, 204)
+  assert.equal((await api('/auth/me', { cookie: c1.cookie })).status, 401)
 })

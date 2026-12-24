@@ -17,10 +17,12 @@ export default function BookService() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const workerPath = `/workers/${encodeURIComponent(workerId)}`
 
   const handleSelectSlot = useCallback(slot => {
     setSelectedSlot(slot)
-    setError('')
+    // SlotPicker clears the selection on reload. Keep the conflict message visible.
+    if (slot) setError('')
   }, [])
 
   useEffect(() => {
@@ -67,43 +69,53 @@ export default function BookService() {
     }
   }
 
+  const backLink = (
+    <Link className="profile-back-link" to={workerPath}>
+      <ArrowLeft size={18} aria-hidden="true" />
+      <span>Back to worker profile</span>
+    </Link>
+  )
+
   if (loadState === 'loading') {
-    return <main className="detail-page"><p className="theme-muted" role="status">Loading booking form...</p></main>
+    return (
+      <main className="detail-page book-service-page">
+        {backLink}
+        <h1 className="booking-title">Book a <em>Service.</em></h1>
+        <p className="theme-muted mt-3" role="status">Loading booking form…</p>
+      </main>
+    )
   }
 
   if (loadState !== 'ready') {
     return (
-      <main className="detail-page">
+      <main className="detail-page book-service-page">
+        {backLink}
         <section className="detail-card">
           <h1>{loadState === 'not_found' ? 'Professional unavailable' : 'Could not load booking form'}</h1>
-          <p className="theme-muted mt-2">Please return to the homepage and choose an available professional.</p>
-          <Link className="profile-secondary-link mt-5" to="/">
-            <ArrowLeft size={16} aria-hidden="true" /> Back to Home
-          </Link>
+          <p className="theme-muted mt-2">Return to the worker profile or choose another professional.</p>
+          <Link className="profile-secondary-link mt-5" to="/services">Browse services</Link>
         </section>
       </main>
     )
   }
 
   return (
-    <main className="detail-page">
-      <Link className="profile-back-link" to={`/workers/${worker.id}`}>
-        <ArrowLeft size={16} aria-hidden="true" /> Back to {worker.name}
-      </Link>
+    <main className="detail-page book-service-page">
+      {backLink}
 
       <section className="detail-card booking-card-shell">
         <div className="booking-header">
           <div>
             <h1 className="booking-title">
-              Book <em>{worker.name}.</em>
+              Book a <em>Service.</em>
             </h1>
             <p className="theme-muted mt-1">
-              {worker.profession} &middot; {[worker.area, worker.city].filter(Boolean).join(', ')}
+              <strong>{worker.name}</strong> &middot; {[worker.profession, worker.area, worker.city].filter(Boolean).join(', ')}
             </p>
           </div>
           <div className="booking-fee-pill">
             <span>Visit fee</span>
-            <strong>PKR {worker.visitFeePKR.toLocaleString('en-PK')}</strong>
+              <strong>{worker.visitFeePKR == null ? 'Fee unavailable' : `PKR ${worker.visitFeePKR.toLocaleString('en-PK')}`}</strong>
           </div>
         </div>
 
@@ -121,6 +133,7 @@ export default function BookService() {
               id="booking-address"
               name="address"
               type="text"
+              autoComplete="street-address"
               minLength={5}
               maxLength={300}
               placeholder="House/Flat, street, block and area"

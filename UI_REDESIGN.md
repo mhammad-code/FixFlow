@@ -2,7 +2,9 @@
 
 Each checkbox records implementation and basic checks. Visual approval is recorded separately before the next phase begins. Functional release checks remain in [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md).
 
-**Current review** — UI-01 through UI-14 approved. UI-15 is implemented and awaiting final visual approval.
+**Current review** — UI-01 through UI-15 have owner approval. Final QA is tracked separately in [HANDOVER.md](HANDOVER.md).
+
+FF-402 verified homepage order, navigation, theme persistence and horizontal fit at 1440, 768, 390 and 360 px. See [browser QA results](PROGRESS.md#ff-402-browser-qa).
 
 - [x] UI-01 — Global Design System
 - [x] UI-02 — Navbar and Mobile Navigation
@@ -94,6 +96,13 @@ Staff previews use local browser fixtures. The public photo footer uses the loca
 
 ## UI-11 previews
 
+Focused new-booking form previews use browser fixtures. The form shows the selected worker, fee, date, time, address, issue and confirm action, with a visible back pill above the form.
+
+| Theme | Desktop | Tablet | Mobile |
+| --- | --- | --- | --- |
+| Dark | [1440 px](docs/screenshots/book-service-focused-dark-1440.png) | [768 px](docs/screenshots/book-service-focused-dark-768.png) | [390 px](docs/screenshots/book-service-focused-dark-390.png) |
+| Warm Cream | [1440 px](docs/screenshots/book-service-focused-cream-1440.png) | [768 px](docs/screenshots/book-service-focused-cream-768.png) | [390 px](docs/screenshots/book-service-focused-cream-390.png) |
+
 | Page | Theme | Desktop | Tablet | Mobile |
 | --- | --- | --- | --- | --- |
 | Book Service | Dark | [1440 px](docs/screenshots/ui11-book-dark-1440.png) | [768 px](docs/screenshots/ui11-book-dark-768.png) | [390 px](docs/screenshots/ui11-book-dark-390.png) |
@@ -113,6 +122,8 @@ Staff previews use local browser fixtures. The public photo footer uses the loca
 Updated Hero (marquee and CTA arrow box removed): [Dark 1440 px](docs/screenshots/ui03-cta-noarrow-dark-1440.png) | [Warm Cream 1440 px](docs/screenshots/ui03-cta-noarrow-cream-1440.png) | [Dark 390 px](docs/screenshots/ui03-cta-noarrow-dark-390.png) | [Warm Cream 390 px](docs/screenshots/ui03-cta-noarrow-cream-390.png)
 
 ## UI-09 previews
+
+These captures predate the [compact auth and footer follow-up](PROGRESS.md#auth-spacing-and-footer-reveal).
 
 | Page | Theme | Desktop | Tablet | Mobile |
 | --- | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
-// Keep one shared navigation header and footer around the current page.
+// Provide the shared layout and a focused layout for booking.
 import { useLayoutEffect, useRef } from 'react'
-import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import { Outlet, useLocation, useMatch, useNavigationType } from 'react-router-dom'
 import Navbar from './Navbar.jsx'
 import Footer from './Footer.jsx'
 
@@ -8,6 +8,7 @@ export default function AppShell() {
   const shellRef = useRef(null)
   const { pathname, hash } = useLocation()
   const navigationType = useNavigationType()
+  const isBooking = Boolean(useMatch('/book/:workerId'))
   const previousPath = useRef(pathname)
 
   useLayoutEffect(() => {
@@ -21,10 +22,10 @@ export default function AppShell() {
   }, [pathname, hash, navigationType])
 
   return (
-    <div className="app-shell" ref={shellRef}>
-      <Navbar />
+    <div className={isBooking ? 'app-shell app-shell-booking' : 'app-shell'} ref={shellRef}>
+      {!isBooking && <Navbar />}
       <Outlet />
-      <Footer />
+      {!isBooking && <Footer />}
     </div>
   )
 }

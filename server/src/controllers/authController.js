@@ -22,7 +22,6 @@ export async function register(req, res) {
       throw error
     }
   }
-  setSessionCookie(res, user)
   res.status(201).json({ data: safeAccount(user) })
 }
 

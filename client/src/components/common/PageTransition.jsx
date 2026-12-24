@@ -1,5 +1,5 @@
-// Play a brief orange ribbon wipe on initial load and when switching routes.
-import { useEffect, useRef } from 'react'
+// Cover the viewport until the orange ribbon transition finishes.
+import { useLayoutEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import gsap from 'gsap'
 
@@ -10,71 +10,42 @@ const RIBBON_PATH =
 export default function PageTransition() {
   const { pathname } = useLocation()
   const overlayRef = useRef(null)
+  const fillRef = useRef(null)
   const pathRef = useRef(null)
-  const isFirstRender = useRef(true)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const overlay = overlayRef.current
-    const path = pathRef.current
-    if (!overlay || !path) return
-
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReduced) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       gsap.set(overlay, { autoAlpha: 0 })
       return
     }
 
+    const fill = fillRef.current
+    const path = pathRef.current
     const totalLength = path.getTotalLength()
-    gsap.killTweensOf([overlay, path])
-
-    const timeline = gsap.timeline({
-      onComplete: () => {
-        gsap.set(overlay, { autoAlpha: 0 })
-        gsap.set(path, { strokeWidth: 0, strokeDashoffset: totalLength })
-      },
+    // React may already have mounted the next route. Cover it before the browser paints.
+    gsap.set(overlay, { autoAlpha: 1 })
+    gsap.set(fill, { scaleY: 0 })
+    gsap.set(path, {
+      strokeDasharray: totalLength,
+      strokeDashoffset: totalLength,
+      strokeWidth: 180,
     })
 
-    if (isFirstRender.current) {
-      // On initial load, sweep the orange ribbon away to reveal the page immediately.
-      isFirstRender.current = false
-      timeline
-        .set(overlay, { autoAlpha: 1 })
-        .set(path, {
-          strokeDasharray: totalLength,
-          strokeDashoffset: 0,
-          strokeWidth: 420,
+    let revealFrame
+    const timeline = gsap.timeline()
+      .to(path, { strokeDashoffset: 0, strokeWidth: 320, duration: 0.3, ease: 'power2.out' })
+      .to(fill, { scaleY: 1, duration: 0.36, ease: 'power3.inOut' }, 0.14)
+      // Let the full orange cover paint even when two timeline steps share a frame.
+      .call(() => {
+        revealFrame = requestAnimationFrame(() => {
+          revealFrame = requestAnimationFrame(() => gsap.set(overlay, { autoAlpha: 0 }))
         })
-        .to(path, {
-          strokeDashoffset: -totalLength,
-          strokeWidth: 0,
-          duration: 0.72,
-          ease: 'power3.inOut',
-        })
-    } else {
-      // On route change, draw a fast ribbon pass across the new view.
-      timeline
-        .set(overlay, { autoAlpha: 1 })
-        .set(path, {
-          strokeDasharray: totalLength,
-          strokeDashoffset: totalLength,
-          strokeWidth: 0,
-        })
-        .to(path, {
-          strokeDashoffset: 0,
-          strokeWidth: 320,
-          duration: 0.24,
-          ease: 'power2.out',
-        })
-        .to(path, {
-          strokeDashoffset: -totalLength,
-          strokeWidth: 0,
-          duration: 0.34,
-          ease: 'power3.in',
-        })
-    }
+      }, [], '+=0.08')
 
     return () => {
       timeline.kill()
+      if (revealFrame !== undefined) cancelAnimationFrame(revealFrame)
     }
   }, [pathname])
 
@@ -90,6 +61,7 @@ export default function PageTransition() {
           strokeLinejoin="round"
         />
       </svg>
+      <div ref={fillRef} className="page-wipe-fill" />
     </div>
   )
 }

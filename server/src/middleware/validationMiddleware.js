@@ -26,8 +26,12 @@ export function validateCredentials(req, res, next) {
       return invalid('Enter your name using up to 80 characters.')
     }
   }
+  // Keep the previous login format so existing accounts can still sign in.
+  const emailPattern = registering
+    ? /^[^\s@]+@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i
+    : /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (typeof body.email !== 'string' || body.email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())) {
+      !emailPattern.test(body.email.trim())) {
     return invalid('Enter a valid email address.')
   }
   body.email = body.email.trim().toLowerCase()

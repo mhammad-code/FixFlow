@@ -1,7 +1,7 @@
 // Restore the account on refresh and update it after server-confirmed actions.
 import { createContext, useContext, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { authMessage, getSession, loginAccount, logoutAccount, registerAccount } from '../api/authApi.js'
+import { authMessage, getSession, loginAccount, logoutAccount } from '../api/authApi.js'
 
 const AuthContext = createContext(null)
 
@@ -38,11 +38,6 @@ export function AuthProvider({ children }) {
     }
   }, [justLoggedOut, pathname])
 
-  async function register(fields) {
-    setJustLoggedOut(false)
-    setUser(await registerAccount(fields))
-  }
-
   async function login(credentials) {
     setJustLoggedOut(false)
     setUser(await loginAccount(credentials))
@@ -63,7 +58,7 @@ export function AuthProvider({ children }) {
     </main>
   )
   return (
-    <AuthContext.Provider value={{ user, justLoggedOut, register, login, logout, restoreSession }}>
+    <AuthContext.Provider value={{ user, justLoggedOut, login, logout, restoreSession }}>
       {children}
     </AuthContext.Provider>
   )

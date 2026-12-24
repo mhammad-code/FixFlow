@@ -39,6 +39,7 @@ export default function Profile() {
   const [accountMsg, setAccountMsg] = useState('')
   const [accountError, setAccountError] = useState('')
   const [accountBusy, setAccountBusy] = useState(false)
+  const [accountLoadState, setAccountLoadState] = useState('loading')
 
   const [categories, setCategories] = useState([])
   const [workerProfile, setWorkerProfile] = useState(null)
@@ -56,9 +57,10 @@ export default function Profile() {
       .then(data => {
         setName(data.name || '')
         setPhone(data.phone || '')
+        setAccountLoadState('ready')
       })
       .catch(() => {
-        // Fallback to session user if profile fetch fails briefly.
+        if (!controller.signal.aborted) setAccountLoadState('error')
       })
     return () => controller.abort()
   }, [])
@@ -90,6 +92,7 @@ export default function Profile() {
 
   async function handleAccountSave(event) {
     event.preventDefault()
+    if (accountLoadState !== 'ready' || accountBusy) return
     setAccountBusy(true)
     setAccountMsg('')
     setAccountError('')
@@ -205,8 +208,10 @@ export default function Profile() {
               type="text"
               minLength={2}
               maxLength={80}
+              autoComplete="name"
               value={name}
               onChange={event => setName(event.target.value)}
+              disabled={accountLoadState !== 'ready'}
               required
             />
           </div>
@@ -222,16 +227,22 @@ export default function Profile() {
               id="profile-phone"
               type="tel"
               maxLength={24}
+              autoComplete="tel"
               placeholder="e.g. 0300-1234567"
               value={phone}
               onChange={event => setPhone(event.target.value)}
+              disabled={accountLoadState !== 'ready'}
             />
           </div>
 
+          {accountLoadState === 'loading' && <p className="theme-muted" role="status">Loading personal details…</p>}
+          {accountLoadState === 'error' && (
+            <p className="auth-error" role="alert">Could not load your personal details. Refresh to try again.</p>
+          )}
           {accountError && <p className="auth-error" role="alert">{accountError}</p>}
           {accountMsg && <p className="profile-success text-sm" role="status"><Check size={15} aria-hidden="true" /> {accountMsg}</p>}
 
-          <button className="auth-action booking-submit" type="submit" disabled={accountBusy}>
+          <button className="auth-action booking-submit" type="submit" disabled={accountBusy || accountLoadState !== 'ready'}>
             <Save size={17} aria-hidden="true" /> {accountBusy ? 'Saving...' : 'Save details'}
           </button>
         </form>

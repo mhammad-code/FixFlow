@@ -57,21 +57,41 @@ Open [seed.js](server/src/scripts/seed.js) first. This is a local developer comm
 
 ## FF-103 - Registration
 
-Open [Register.jsx](client/src/pages/auth/Register.jsx). The parent [App.jsx](client/src/App.jsx) uses `GuestRoute` for both account forms. In `handleRegister`, the selected role, name, email and password go to `register` in [AuthContext.jsx](client/src/context/AuthContext.jsx), then `registerAccount` in [authApi.js](client/src/api/authApi.js). [http.js](client/src/api/http.js) uses Axios and browser cookies.
+Open [Register.jsx](client/src/pages/auth/Register.jsx). The parent [App.jsx](client/src/App.jsx) uses `GuestRoute` for both account forms. In `handleRegister`, the selected role, name, email and password go to `registerAccount` in [authApi.js](client/src/api/authApi.js), which uses the shared Axios client.
 
 1. `POST /api/auth/register` reaches [app.js](server/src/app.js). [checkOrigin](server/src/middleware/validationMiddleware.js) checks the sending website for all API mutations.
-2. [authRoutes.js](server/src/routes/authRoutes.js) limits login and registration to 20 combined attempts per IP per 15 minutes. `validateCredentials` checks allowed fields, email, name, password length and the public roles customer and worker. Admin signup and extra fields return 400.
+2. [authRoutes.js](server/src/routes/authRoutes.js) limits login and registration to 20 combined attempts per IP per 15 minutes. `validateCredentials` checks allowed fields, email, name, password length and public roles. Signup requires a domain ending such as `.com` or `.edu.pk`. Invalid domains such as `gmail.9`, public admin signup and extra fields return 400.
 3. [authController.js](server/src/controllers/authController.js) runs `register`. It hashes the password with bcrypt, saves [User](server/src/models/User.js) and creates a pending, unavailable [WorkerProfile](server/src/models/WorkerProfile.js) for workers. A failed profile insert rolls back just the newly inserted user. [handleError](server/src/middleware/errorMiddleware.js) returns 409 for duplicate email.
-4. `setSessionCookie` signs the session. `safeAccount` returns only ID, name, email and role with 201. React shows the matching dashboard.
+4. `safeAccount` returns only ID, name, email and role with 201. `handleRegister` opens Login with the query parameters and passes the account email in React Router state. `handleLogin` uses this email for the first sign-in form. The session cookie is issued after a successful login.
 
-**Demo.** Open [/register?role=worker](http://127.0.0.1:5173/register?role=worker) in demo mode. Register a new fictional worker. Look for pending status. Basic API checks passed for both public roles. T01 and full T03 remain scheduled.
+**Demo.** Open [/register](http://127.0.0.1:5174/register) in demo mode and select Worker. `handleRoleChange()` updates the role, slides the selection indicator, and fades the form back in while keeping entered values. Try an address ending in `@gmail.9`, then register a fictional worker with a correctly formatted email. Log in from the next screen and look for pending status.
 
 - **Why hash passwords?** The database can verify a login using bcrypt without keeping the original password.
 - **Can a worker approve themselves?** The registration handler accepts no approval field. The profile defaults to pending.
+- **When does the session begin?** After Login verifies the password. Signup only creates the account.
+- **What if the browser fills an older account?** The signup redirect uses the newly registered email from route state for the request, even if the browser changes the email field. The server checks the password against that account.
+
+## FF-401 - Explain the automated API checks
+
+Open [server/tests/api.test.mjs](server/tests/api.test.mjs). `test.before` verifies that a newly named local database is empty, creates the real model indexes, and starts Express on an available loopback port. The `api` helper sends HTTP requests through the real routes, middleware, and controller functions to those models. `loginRegisteredAccount` checks that sign-up issues no cookie and signs in to exercise protected routes. `test.after` removes the database created for that run.
+
+**Demo.** With local MongoDB running, execute `npm.cmd test`. Show the concurrent booking assertions and trace them to `createBooking` in [bookingController.js](server/src/controllers/bookingController.js) and the slot index in [Booking.js](server/src/models/Booking.js).
+
+- **Why create the indexes in the test?** The real unique index is what prevents two simultaneous requests from holding the same slot.
+- **How do the tests protect demo data?** They use a new, empty local database and refuse database URI overrides.
+
+## FF-403 - Run the production build locally
+
+Open [server.js](server/src/server.js). `startServer` calls `serveProductionClient` in production, connects to MongoDB and starts Express. The browser downloads the built React assets from Express. API requests stay on the same origin and still use the normal middleware, session cookie, controllers and models.
+
+**Demo.** Follow the [local production steps](README.md#local-production-build), sign in, and reload a dashboard directly. Check `/api/health` for MongoDB readiness.
+
+- **Why does a direct dashboard reload work?** Express sends the React entry page for browser routes, and React Router restores the session and opens the requested page.
+- **What does the demo need offline?** After installation and seeding, it needs Node and local MongoDB. Its fonts, photos and API are served locally.
 
 ## FF-103 - Login
 
-Open [Login.jsx](client/src/pages/auth/Login.jsx). Trace `handleLogin` to [AuthContext.login](client/src/context/AuthContext.jsx), [loginAccount](client/src/api/authApi.js), `POST /api/auth/login`, [authRoutes.js](server/src/routes/authRoutes.js) and [authController.login](server/src/controllers/authController.js). The same origin, request limit and credential checks apply. The controller looks up [User](server/src/models/User.js) by normalized email and uses `bcrypt.compare`. A mismatch returns 401 with the same message for either credential.
+Open [Login.jsx](client/src/pages/auth/Login.jsx). Trace `handleLogin` to [AuthContext.login](client/src/context/AuthContext.jsx), [loginAccount](client/src/api/authApi.js), `POST /api/auth/login`, [authRoutes.js](server/src/routes/authRoutes.js) and [authController.login](server/src/controllers/authController.js). Login keeps the previous email format rule for existing accounts. The controller looks up [User](server/src/models/User.js) by normalized email and uses `bcrypt.compare`. A mismatch returns 401 with the same message for either credential.
 
 [setSessionCookie](server/src/middleware/authMiddleware.js) signs a two-hour JWT containing the account ID and session version. The cookie is HTTP-only, SameSite Lax, scoped to /api and Secure in production. The JSON response carries only safe account fields. React stores the account in memory. Demo mode uses a different cookie name and audience.
 
@@ -256,7 +276,7 @@ Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/sr
 
 Open [Profile.jsx](client/src/pages/Profile.jsx) first. All signed-in users can edit their own name and phone; workers also manage their service profile, visit fee, availability toggle and working days.
 
-1. **Personal details:** Submitting the first form calls `updateMyProfile` in [userApi.js](client/src/api/userApi.js) (`PATCH /api/users/me`). [userRoutes.js](server/src/routes/userRoutes.js) runs `requireAuth`, and `updateProfile` in [userController.js](server/src/controllers/userController.js) updates only allowlisted `name` and `phone` fields on [User](server/src/models/User.js).
+1. **Personal details:** `Profile()` loads the saved fields through `getMyProfile` in [userApi.js](client/src/api/userApi.js). `handleAccountSave` waits for a successful load, then calls `updateMyProfile` (`PATCH /api/users/me`). [userRoutes.js](server/src/routes/userRoutes.js) runs `requireAuth`, and `updateProfile` in [userController.js](server/src/controllers/userController.js) updates only allowlisted `name` and `phone` fields on [User](server/src/models/User.js).
 2. **Worker profile & schedule:** For workers, `Profile()` calls `getOwnWorkerProfile` (`GET /api/worker/profile`) and `updateWorkerProfile` (`PATCH /api/worker/profile`) in [workerApi.js](client/src/api/workerApi.js). [app.js](server/src/app.js) protects both with `requireAuth` and `requireRole('worker')`.
 3. **Safety rules:** `updateWorkerProfile` in [workerController.js](server/src/controllers/workerController.js) validates category, fee, experience, working days (`0`–`6`) and boolean availability. Workers cannot edit `approval` directly; only a `rejected` worker sending `resubmit: true` resets approval to `pending`. Changing availability or weekdays never deletes existing [Booking](server/src/models/Booking.js) records.
 
@@ -264,6 +284,7 @@ Open [Profile.jsx](client/src/pages/Profile.jsx) first. All signed-in users can 
 
 - **Does turning off availability delete existing appointments?** No. It only prevents new bookings and hides future slots from customers.
 - **Can a worker approve themselves via `PATCH /api/worker/profile`?** No. The controller ignores any direct `approval` field and only allows a `rejected` worker to resubmit back to `pending`.
+- **Why is Save details disabled after a failed load?** The form could otherwise send an empty phone field and overwrite the existing number. Refreshing lets the form load the saved value first.
 
 ## FF-203 - Booking validation and double-booking conflict handling
 
@@ -446,6 +467,8 @@ Open [BecomeProfessional.jsx](client/src/components/home/BecomeProfessional.jsx)
 
 ## UI-08 — Footer
 
+The public `Footer()` in [Footer.jsx](client/src/components/common/Footer.jsx) renders the links and photo band in normal page flow. In [index.css](client/src/index.css), `footer-photo-settle` animates the photo zoom and `footer-wordmark-rise` moves the wordmark a short distance as the band enters the viewport. The animations run only when reduced motion is off and the browser supports scroll-driven CSS.
+
 Open [Footer.jsx](client/src/components/common/Footer.jsx) first. [AppShell.jsx](client/src/components/common/AppShell.jsx) renders it once below the React Router `<Outlet />`, so every shell page shares the same footer.
 
 1. The footer reuses [Logo.jsx](client/src/components/common/Logo.jsx), the shared Dark/Warm Cream CSS variables, the quick links, and the six `/services?category=<slug>` service links.
@@ -461,9 +484,9 @@ Open [Footer.jsx](client/src/components/common/Footer.jsx) first. [AppShell.jsx]
 
 Open [Login.jsx](client/src/pages/auth/Login.jsx) and [Register.jsx](client/src/pages/auth/Register.jsx) first. Both remain standalone routes outside `AppShell` so guests get a focused sign-in and account-creation flow.
 
-1. **Navigation & branding:** Each page renders a **Back to home** link (`/`), the shared `<Logo />` linked to `/`, and `<ThemeToggle />` inside the card header so users can switch between Dark and Warm Cream modes right on the auth screens.
+1. **Navigation & branding:** Both pages use `AuthBackLink()` above the card and `AuthPageHeader()` inside it. [AuthPageHeader.jsx](client/src/components/common/AuthPageHeader.jsx) provides both controls. The logo and theme switch sit above a divider. Both cards keep the intro visible and let the page scroll when there is less room.
 2. **Design tokens:** All `.auth-*` rules in [index.css](client/src/index.css) use CSS variables only (`--canvas`, `--panel`, `--brand`, `--soft-accent`, `--ink`, `--focus`). Orange borders and glow adapt automatically across themes, and reduced motion disables hover transitions.
-3. **Preserved auth flow:** `handleLogin` and `handleRegister` still call `login()` and `register()` in [AuthContext.jsx](client/src/context/AuthContext.jsx). `?role=worker` preselects the **Worker** radio button in `Register.jsx`, and query parameters are preserved when switching between `/login` and `/register`.
+3. **Auth flow:** `handleLogin` calls `login()` in [AuthContext.jsx](client/src/context/AuthContext.jsx). `handleRegister` calls `registerAccount()` and opens Login on success. `?role=worker` preselects the **Worker** radio button, and switching or redirecting between the forms preserves query parameters.
 
 **Demo.** Open `/login` and `/register?role=worker` in both Dark and Warm Cream modes, toggle password visibility, test the Customer/Worker selector cards, and verify that switching between Login and Register keeps `?role=worker` in the URL.
 
@@ -485,6 +508,11 @@ Open [Services.jsx](client/src/pages/Services.jsx), [FilterBar.jsx](client/src/c
 
 ## UI-11 — Booking Pages
 
+**Focused booking flow.** From the worker profile, open [BookService.jsx](client/src/pages/customer/BookService.jsx). [AppShell](client/src/components/common/AppShell.jsx) uses the new-booking route to display the form and its back link in a focused layout. `handleSubmit()` validates the selected slot, calls the existing booking API and returns the customer to their dashboard after success. When a slot is taken, the form reloads the times and keeps the warning visible until the customer chooses a new slot.
+
+- **Who can submit a booking?** Express checks that the user has an authenticated customer session. The React route keeps the same role guard.
+- **Where does the back link go?** It uses the current worker ID to return to that worker's profile. Its outline, 44 px minimum target and keyboard focus help customers find the way back.
+
 Open [BookService.jsx](client/src/pages/customer/BookService.jsx), [BookingDetails.jsx](client/src/pages/BookingDetails.jsx), and [SlotPicker.jsx](client/src/components/common/SlotPicker.jsx) first.
 
 1. **Booking flow (`/book/:workerId`):** Styling upgrades the heading (`BOOK {worker.name}.`), visit fee pill, uppercase labels, pill hourly slot buttons, focus glow, and error banner while keeping all `SlotPicker` 14-day PKT fetching, `409 SLOT_TAKEN` slot refresh, and double-submit prevention untouched.
@@ -501,12 +529,12 @@ Open [BookService.jsx](client/src/pages/customer/BookService.jsx), [BookingDetai
 Open [PageTransition.jsx](client/src/components/common/PageTransition.jsx) first. [App.jsx](client/src/App.jsx) mounts it once inside `<BrowserRouter>` so it works across every route automatically without modifying individual links.
 
 1. `useLocation()` watches `pathname` changes only — hash jumps (`/#how-it-works`) and query filter updates (`/services?category=...`) stay instant.
-2. On initial load, a GSAP timeline sweeps an orange SVG ribbon (`stroke: var(--brand)`) off-screen to reveal the site. On subsequent route switches, it runs a quick pass (`~0.58s`) and resets cleanly with `pointer-events: none`.
+2. `useLayoutEffect()` displays the opaque overlay before the destination can paint. GSAP draws the SVG ribbon and fills the viewport with the brand color. The timeline hides the overlay in one step after the solid orange frame.
 3. Under `prefers-reduced-motion: reduce`, the overlay hides immediately and no animation runs.
 
 **Demo.** Reload the homepage to see the opening orange ribbon sweep, then click **Services**, **Login**, and **Home** to watch the route transition.
 
-- **Why use `pointer-events: none` and `aria-hidden="true"`?** So the decorative SVG never blocks clicks or confuses screen readers.
+- **Why use a solid overlay behind the ribbon?** The gaps in the ribbon would otherwise expose parts of the destination before the animation finishes.
 - **Why watch `pathname` instead of the whole `location` object?** So typing in the `/services` filter bar or clicking `#how-it-works` never triggers an unnecessary screen wipe.
 
 ## UI-12 — Customer Dashboard

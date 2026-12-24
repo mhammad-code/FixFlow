@@ -166,11 +166,11 @@ button, .auth-action { font-weight: var(--button-weight); }
 
 .auth-shell {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: clamp(1.25rem, 4vw, 2.5rem) var(--gutter);
+  padding: clamp(1rem, 3vh, 2rem) clamp(0.75rem, 3vw, 1.5rem);
   background:
     radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--brand) 14%, transparent) 0%, transparent 42%),
     radial-gradient(circle at 90% 90%, color-mix(in srgb, var(--sky) 10%, transparent) 0%, transparent 44%),
@@ -203,7 +203,7 @@ button, .auth-action { font-weight: var(--button-weight); }
   gap: clamp(2.25rem, 4vw, 4rem);
   height: clamp(4.8rem, 7.2vw, 6.6rem);
   align-items: center;
-  color: color-mix(in srgb, var(--brand) 14%, transparent);
+  color: color-mix(in srgb, var(--brand) 10%, transparent);
   font-family: var(--heading-font);
   font-stretch: 85%;
   font-weight: 800;
@@ -215,7 +215,7 @@ button, .auth-action { font-weight: var(--button-weight); }
 }
 
 :root[data-theme="cream"] .auth-backdrop-row {
-  color: color-mix(in srgb, var(--brand) 18%, transparent);
+  color: color-mix(in srgb, var(--brand) 12%, transparent);
 }
 
 .auth-backdrop-row:nth-child(even) {
@@ -236,9 +236,9 @@ button, .auth-action { font-weight: var(--button-weight); }
 .auth-wrap {
   position: relative;
   z-index: 1;
-  width: min(100%, 31rem);
+  width: min(100%, 24rem);
   display: grid;
-  gap: 0.9rem;
+  gap: 0.625rem;
 }
 
 .auth-back-link {
@@ -270,7 +270,7 @@ button, .auth-action { font-weight: var(--button-weight); }
   font-size: 0.9375rem;
   border: 2px solid var(--divider);
   border-radius: 1.5rem;
-  padding: clamp(1.35rem, 3.5vw, 2.25rem);
+  padding: clamp(1.125rem, 3vw, 1.625rem);
   background:
     radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--brand) 11%, transparent) 0%, transparent 52%),
     var(--panel);
@@ -282,26 +282,24 @@ button, .auth-action { font-weight: var(--button-weight); }
   box-shadow: 0 14px 36px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
-.auth-card-top {
+.auth-page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding-bottom: 1.15rem;
-  margin-bottom: 1.5rem;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
   border-bottom: 1px solid var(--divider);
 }
 
 .auth-brand-link {
   display: inline-flex;
   align-items: center;
-  font-size: 1.45rem;
+  font-size: clamp(1.1rem, 4.5vw, 1.45rem);
   border-radius: var(--radius-control);
 }
 
 .auth-heading-group {
-  display: grid;
-  gap: 0.55rem;
   margin-bottom: 1.5rem;
 }
 
@@ -309,7 +307,7 @@ button, .auth-action { font-weight: var(--button-weight); }
   font-family: var(--heading-font);
   font-weight: var(--display-weight);
   font-stretch: var(--display-width);
-  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-size: clamp(1.75rem, 4.5vw, 2.375rem);
   line-height: 0.96;
   letter-spacing: -0.02em;
   text-transform: uppercase;
@@ -325,15 +323,9 @@ button, .auth-action { font-weight: var(--button-weight); }
   color: var(--accent-text);
 }
 
-.auth-subtitle {
-  color: var(--muted);
-  font-size: 0.95rem;
-  line-height: 1.5;
-}
-
 .auth-form {
   display: grid;
-  gap: 1.05rem;
+  gap: 1rem;
 }
 
 .auth-fieldset {
@@ -348,6 +340,8 @@ button, .auth-action { font-weight: var(--button-weight); }
 }
 
 .auth-role-grid {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.7rem;
@@ -355,11 +349,13 @@ button, .auth-action { font-weight: var(--button-weight); }
 
 .auth-field {
   display: grid;
-  gap: 0.4rem;
+  min-width: 0;
+  gap: 0.375rem;
 }
 
 .auth-field label {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: var(--button-weight);
   color: var(--text);
 }
 
@@ -408,8 +404,8 @@ button, .auth-action { font-weight: var(--button-weight); }
 }
 
 .auth-switch {
-  margin-top: 1.35rem;
-  padding-top: 1.15rem;
+  margin-top: 1.125rem;
+  padding-top: 0.875rem;
   border-top: 1px solid var(--divider);
   text-align: center;
   color: var(--muted);
@@ -435,13 +431,14 @@ button, .auth-action { font-weight: var(--button-weight); }
   cursor: pointer;
 }
 
-.auth-panel .theme-toggle {
+.auth-page-header .theme-toggle {
+  flex-shrink: 0;
   border: 1px solid var(--divider);
   background: var(--card);
 }
 
 .theme-toggle:hover { background-color: var(--soft-accent); color: var(--accent-text); }
-.auth-panel .theme-toggle:hover { border-color: var(--brand); }
+.auth-page-header .theme-toggle:hover { border-color: var(--brand); }
 .theme-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .auth-panel input:not([type="radio"]), .auth-role, .auth-action {
@@ -548,9 +545,118 @@ button, .auth-action { font-weight: var(--button-weight); }
   outline-offset: 3px;
 }
 
-@media (max-width: 24rem) {
-  .auth-role-grid {
-    grid-template-columns: 1fr;
+.register-shell .auth-role { padding-inline: 0.375rem; }
+
+.register-shell .auth-wrap {
+  width: min(100%, 32rem);
+}
+
+.register-shell .auth-heading-group {
+  margin-bottom: 1rem;
+}
+
+.register-shell .auth-form {
+  gap: 0.25rem;
+}
+
+.register-shell .auth-fieldset {
+  gap: 0.25rem;
+}
+
+.register-shell .auth-role-note {
+  padding: 0.2rem 0.65rem;
+}
+
+.register-role-indicator {
+  position: absolute;
+  z-index: 0;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc((100% - 0.7rem) / 2);
+  border: 1.5px solid var(--brand);
+  border-radius: var(--radius-control);
+  background: var(--soft-accent);
+  pointer-events: none;
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-role-grid[data-active-role="worker"] .register-role-indicator {
+  transform: translateX(calc(100% + 0.7rem));
+}
+
+.register-shell .auth-role {
+  position: relative;
+  z-index: 1;
+  border-color: var(--brand);
+  background: transparent;
+  color: var(--accent-text);
+}
+
+.register-shell .auth-role:has(:checked) {
+  border-color: var(--brand);
+  background: transparent;
+}
+
+.register-role-note-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.register-role-note-slot.is-visible {
+  grid-template-rows: 1fr;
+}
+
+.register-role-note-content {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.register-role-content {
+  display: grid;
+  gap: 0.75rem;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.register-role-content.is-entering,
+.register-role-note-content.is-entering {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: none;
+}
+
+.register-field-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.register-password-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 0.5rem;
+}
+
+@media (min-width: 40rem) {
+  .register-field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .register-shell .auth-switch {
+    margin-top: 0.75rem;
+    padding-top: 0.625rem;
   }
 }
 
@@ -558,13 +664,43 @@ button, .auth-action { font-weight: var(--button-weight); }
   .auth-panel button, .auth-role {
     transition: background-color var(--motion-theme), border-color var(--motion-theme), color var(--motion-theme);
   }
+
+  .register-shell :is(.auth-role, .auth-action) {
+    transition:
+      background-color var(--motion-theme),
+      border-color var(--motion-theme),
+      color var(--motion-theme),
+      translate var(--motion-fast) var(--ease-out);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .register-shell :is(.auth-role, .auth-action:not(:disabled)):hover {
+    translate: 0 -2px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .register-shell :is(.auth-role, .auth-action:not(:disabled)):active {
+    translate: 0 1px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .auth-back-link,
   .auth-action svg,
-  .auth-panel input:not([type="radio"]) {
+  .auth-panel input:not([type="radio"]),
+  .register-role-indicator,
+  .register-role-note-slot,
+  .register-role-note-content,
+  .register-role-content {
     transition: none;
+  }
+
+  .register-role-content.is-entering,
+  .register-role-note-content.is-entering {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -690,11 +826,12 @@ html { scroll-padding-top: var(--header-space); }
   background: var(--soft-accent);
   color: var(--accent-text);
 }
-.navbar-actions .navbar-signup, .mobile-dock a[aria-current] {
+.navbar-actions :is(.navbar-signup, .navbar-logout), .mobile-dock a[aria-current] {
   background: var(--brand);
   color: var(--cta-text);
 }
-.navbar-actions .navbar-signup:hover {
+.navbar-actions .navbar-signup:hover,
+.navbar-actions .navbar-logout:hover:not(:disabled) {
   background: var(--brand-hover);
   color: var(--cta-hover-text);
 }
@@ -729,6 +866,10 @@ html { scroll-padding-top: var(--header-space); }
     scroll-padding-top: var(--header-space);
   }
   .app-shell:has(main :is(input, textarea, select):focus) { height: 100dvh; }
+  .app-shell.app-shell-booking {
+    height: 100dvh;
+    scroll-padding-top: 0;
+  }
   .site-header { padding-block: calc(0.875rem + env(safe-area-inset-top)) 0.875rem; }
   .navbar { grid-template-columns: 1fr auto; }
   .navbar-brand { font-size: 1.5rem; padding: 6px 12px; }
@@ -1811,7 +1952,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     transition: color var(--motion-theme), background-color var(--motion-theme), border-color var(--motion-theme);
   }
 
-  .auth-panel .theme-toggle { transition: color var(--motion-theme), background-color var(--motion-theme); }
+  .auth-page-header .theme-toggle { transition: color var(--motion-theme), background-color var(--motion-theme); }
 }
 
 /* Shared footer aligned with the homepage grid in both themes. */
@@ -1874,7 +2015,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  color: var(--muted);
+  color: var(--text);
   font-size: 0.9rem;
   white-space: nowrap;
   text-underline-offset: 5px;
@@ -1894,7 +2035,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .footer-photo-band {
   position: relative;
   isolation: isolate;
-  min-height: clamp(280px, 28vw, 390px);
+  min-height: clamp(240px, 29vw, 410px);
   overflow: hidden;
   background: var(--ink);
 }
@@ -1914,22 +2055,19 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(ellipse 72% 65% at 50% 100%, var(--cream) 12%, color-mix(in srgb, var(--cream) 90%, transparent) 43%, transparent 100%),
-    linear-gradient(180deg, var(--canvas), transparent 25%);
+    linear-gradient(0deg, var(--cream), color-mix(in srgb, var(--cream) 94%, transparent) 24%, transparent 82%);
 }
 
 .footer-photo-name {
   position: absolute;
-  left: 50%;
-  bottom: 0.08em;
-  width: 100%;
-  transform: translateX(-50%);
+  inset-inline: var(--gutter);
+  bottom: clamp(0.875rem, 2.8vw, 2rem);
   color: var(--ink);
   font-family: var(--heading-font);
   font-stretch: 58%;
   font-weight: 800;
   font-size: clamp(3.5rem, 15vw, 14.5rem);
-  line-height: 0.72;
+  line-height: 1;
   letter-spacing: -0.055em;
   text-align: center;
   white-space: nowrap;
@@ -1939,14 +2077,33 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   color: var(--brand);
 }
 
-.footer-photo-name > span:first-child {
-  /* Keep the ink lettering visible over dark areas of the exposed photo. */
-  -webkit-text-stroke: 1px var(--cream);
-  paint-order: stroke fill;
+/* Animate the artwork only so the footer navigation stays in place. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .footer-photo-band { view-timeline-name: --footer-artwork; }
+
+    .footer-photo-band img {
+      animation: footer-photo-settle linear both;
+      animation-timeline: --footer-artwork;
+      animation-range: entry 0% entry 100%;
+    }
+
+    .footer-photo-name {
+      animation: footer-wordmark-rise ease-out both;
+      animation-timeline: --footer-artwork;
+      animation-range: entry 20% entry 100%;
+    }
+  }
 }
 
-.footer-photo-label {
-  display: none;
+@keyframes footer-photo-settle {
+  from { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+
+@keyframes footer-wordmark-rise {
+  from { transform: translateY(clamp(0.5rem, 1.8vw, 1.5rem)) scale(0.94); }
+  to { transform: translateY(0) scale(1); }
 }
 
 .footer-bottom {
@@ -2001,6 +2158,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   gap: 1.25rem;
 }
 
+.book-service-page {
+  max-width: 54rem;
+  align-content: start;
+}
+
 .profile-back-link,
 .profile-secondary-link {
   display: inline-flex;
@@ -2021,6 +2183,33 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .profile-secondary-link:hover {
   color: var(--accent-text);
   transform: translateX(-2px);
+}
+
+.book-service-page .profile-back-link {
+  min-height: 44px;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--body-font);
+  letter-spacing: normal;
+  text-transform: none;
+  transition: background-color var(--motion-fast), border-color var(--motion-fast);
+}
+
+.book-service-page .profile-back-link svg {
+  flex: none;
+  color: var(--accent-text);
+}
+
+.book-service-page .profile-back-link:hover {
+  background: var(--soft-accent);
+  border-color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transform: none;
 }
 
 .detail-card {
@@ -3005,7 +3194,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   position: fixed;
   inset: 0;
   z-index: 90;
-  pointer-events: none;
+  background: var(--canvas);
   opacity: 0;
   visibility: hidden;
 }
@@ -3019,6 +3208,14 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .page-wipe-path {
   stroke: var(--brand);
   stroke-width: 0;
+}
+
+.page-wipe-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--brand);
+  transform: scaleY(0);
+  transform-origin: bottom;
 }
 
 @media (prefers-reduced-motion: reduce) {

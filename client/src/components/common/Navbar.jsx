@@ -126,7 +126,7 @@ export default function Navbar() {
                 </Link>
               ))}
               {user && (
-                <button type="button" disabled={busy} onClick={handleLogout}>
+                <button className="navbar-logout" type="button" disabled={busy} onClick={handleLogout}>
                   {busy ? 'Logging out...' : 'Logout'}
                 </button>
               )}

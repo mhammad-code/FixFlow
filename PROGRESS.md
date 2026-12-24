@@ -432,3 +432,95 @@ UI-14 and role-aware navigation approved by owner (`yes next]`). Completed the f
 
 - AppShell.jsx resets the desktop window and mobile scroll container on forward path changes. Same-page filters, homepage hash targets and history navigation bypass the reset.
 - Browser fixtures verified that the profile opens at scroll position zero from a scrolled homepage and How It Works still scrolls to its section at 1440, 768, 390 and 360 px. Client build passed with the chunk-size warning. UI-15 still awaits approval.
+
+## Desktop navbar sizing
+
+- The owner chose to revert the desktop shrink trial. Restored Navbar.jsx and index.css to the pushed version, removed the trial screenshots and verified the source matches HEAD.
+
+## Focused booking form and email verification removal
+
+- Removed the email verification trial from the client, server, environment example and preview docs.
+- AppShell.jsx uses a focused layout on the new-booking route. BookService.jsx links back to the worker, shows the visit fee before confirmation, and keeps the slot conflict visible during refresh.
+- Client build passed with the existing chunk-size warning. Chromium fixtures verified desktop, tablet and mobile fit in both themes, the back link, sign-in guard, slot conflict and retry, and the pending booking on the customer dashboard. Real database writes were not part of these checks.
+- Booking back link polish: Added an outlined pill, accent arrow, clearer text and hover feedback. Chromium verified a 44 px target, visible keyboard focus, correct destination and fit in both themes at 1440, 768, 390 and 360 px. Updated the booking previews.
+
+## FF-103 signup follow-up
+
+- Register.jsx opens Login after account creation and preserves query parameters. AuthContext.jsx starts a signed-in session through Login. authController.js returns 201 without a cookie on signup.
+- validationMiddleware.js rejects malformed signup domains such as `gmail.9` and keeps the existing login rule. Updated the API matrix fixtures to log in explicitly after registration.
+- Client build passed with the existing chunk-size warning. Targeted controller and middleware checks passed with stubbed model writes. The live demo rejected `gmail.9` for both roles. Chromium verified the Login redirect, query preservation and signed-out refresh with a simulated successful signup. Live MongoDB account creation remains pending.
+
+## UI-15 visual approval
+
+- The owner approved UI-15. Updated the redesign tracker and handover. Final QA starts with FF-401 test database isolation. Live signup and worker profile photo verification remain open.
+
+## FF-401 API verification
+
+- Hardened [api.test.mjs](server/tests/api.test.mjs) with an empty, randomly named local database for each run, no URI override, explicit index creation, and cleanup limited to that run's database.
+- `npm.cmd test` passed with real MongoDB writes for T01–T11 API scenarios. Also verified malformed signup rejection, signed-out registration, worker photo upload and retrieval, incomplete-profile rejection, and profile approval. Mongoose reported existing deprecation warnings.
+- T12, T13 and HQA need FF-402 browser verification. T14 needs FF-403 production and offline verification. The full matrix stays open.
+
+## FF-402 browser QA
+
+- Updated [Profile.jsx](client/src/pages/Profile.jsx) to show loading or failure feedback and block personal-details saves until the account data loads. Chromium verified that a failed fetch made no update and a reload restored the stored phone.
+- Checked both themes at 1440, 768, 390 and 360 px. Reviewed saved desktop and mobile previews against the approved redesign. Verified homepage section order, category and profile links, in-page navigation, keyboard menu focus, theme persistence, photo fallback and direct dashboard reloads.
+- Using a temporary Express test server and real disposable MongoDB, verified both signup flows, the required photo and worker detail save, and admin approval through the API. A forced booking connection failure displayed an error and stored no record. Retrying on recovery stored exactly one booking.
+- Build passed with the existing chunk-size warning. Chromium reported no uncaught page exceptions. The project's production server and offline startup remain for FF-403.
+
+## FF-403 production and offline verification
+
+- [server.js](server/src/server.js) serves the Vite build in production and returns the React entry page for page routes. Unknown API routes return JSON 404 and missing assets return 404. Updated the environment template and [production instructions](README.md#local-production-build).
+- A fresh source copy passed `npm.cmd ci --offline` from the local npm cache, the client build, and production `npm.cmd start`. The demo seed completed twice, preserved existing IDs and added no records on repeat.
+- With Chromium restricted to loopback, verified the built and dev demo homepages, local fonts and images, production login and direct dashboard reload for all three roles, and demo customer booking history. Production cookies were Secure and HTTP-only. There were zero external browser requests. T14 passed and closes FF-401.
+- The install reported a bcrypt install-script notice and the build reported the existing bundle-size warning. The workstation network was left connected.
+
+## FF-103 follow-up — Login after signup
+
+- [Register.jsx](client/src/pages/auth/Register.jsx) sends the registered email in navigation state. [Login.jsx](client/src/pages/auth/Login.jsx) shows it read-only and uses that value for the request. The signup redirect asks the browser to leave password autofill off. Ordinary Login still offers standard saved-credential support.
+- The client build passed with the existing size warning. Chromium verified the locked email survives reload, a simulated saved customer email is ignored, the worker can sign in, and ordinary Login still exposes its normal autocomplete fields. The browser test used fixture API responses.
+
+## UI-09 follow-up — Compact registration
+
+- [Register.jsx](client/src/pages/auth/Register.jsx) puts Home in the header and pairs the name and email fields on wider screens. Registration-only styles in [index.css](client/src/index.css) reduce spacing while keeping form targets at least 44 px tall.
+- Chromium verified the worker form fits without scrolling in both themes at seven viewports, including 1366 × 625, 768 × 700 and 320 × 568. Short viewport scrolling and password visibility worked. Build passed with the existing bundle-size warning.
+
+## Auth spacing and footer reveal
+
+- Login and registration share a compact header with Back to Home above the card. Chromium verified both themes at six viewports from 320 × 568 to 1440 × 900.
+- Current auth follow-up: removed the Login and Registration introductory descriptions. Registration now has a wider, shorter card with name/email side by side on larger screens and compact spacing; phone fields remain stacked. Chromium verified both themes at 1440, 768, 390, 360 and 320 px: the name/email fields stack below 640 px, inputs remain 48 px high, and there is no horizontal overflow. At 1440 px, the worker signup card shortened from 754 px to 598 px, and the customer version is 556 px. Both role choices toggle correctly. The 320 × 568 worker form scrolls vertically as needed. The client build passed with the existing bundle-size warning.
+- Role-switch motion follow-up: replaced the prior card tilt with orange outlines/text on both Customer/Worker labels, a 250 ms sliding selection pill, and a 280 ms form-content fade/slide. The form stays mounted and retains entered values. The Worker approval note now collapses out of the Customer layout and expands smoothly on Worker selection; the Customer role-tabs-to-name gap is 8 px at 768 px. Chromium verified both themes at 768, 390, 360 and 320 px with no horizontal overflow, confirmed the note-height transition and reduced-motion behavior, and confirmed existing form values survive role changes. The client build passed with the existing bundle-size warning.
+- The public footer uses a native CSS scroll reveal. Chromium verified the reveal at 390, 768 and 1440 px and its static behavior during focus or reduced motion. The build passed with the existing bundle-size warning.
+
+## Footer artwork visibility and motion
+
+- [Footer.jsx](client/src/components/common/Footer.jsx) keeps navigation in normal flow. [index.css](client/src/index.css) animates only the photo and wordmark, with more room around the letters and a stronger lower scrim.
+- Chromium verified readable wordmark bounds, forward and reverse motion, and a static reduced-motion fallback in both themes from 320 to 1440 px.
+
+## Full-screen orange page transition
+
+- [PageTransition.jsx](client/src/components/common/PageTransition.jsx) shows an opaque overlay before paint. The ribbon ends on a full orange frame, then reveals the destination in one cut.
+- Chromium frame checks passed at 1440 px Dark and 390 px Warm Cream for initial load, Services, Login and Back. Same-page anchors and reduced motion bypassed the animation.
+
+## Single-column auth forms
+
+- Stacked registration fields and vertically centered both auth pages through [Register.jsx](client/src/pages/auth/Register.jsx) and [index.css](client/src/index.css).
+- Chromium verified single-column fields, vertical centering and scroll-free layouts at eight sizes in both themes, down to 320 × 568. Shorter viewports can scroll.
+- Narrowed both auth cards to 24rem in [index.css](client/src/index.css) and repeated the eight viewport checks. Both still fit and remain centered.
+- Matched the supplied auth reference by moving the logo and theme switch inside each card, restoring the divider and adding form descriptions. Chromium verified both themes across all eight sizes. Short signup layouts remove the introductory description to keep the form visible.
+- The owner prioritized readability over fitting the entire card on screen. [index.css](client/src/index.css) restores full-height inputs, larger gaps and visible introductory text. Chromium verified both themes at eight sizes with no horizontal overflow and confirmed the submit and account-switch links remain reachable.
+
+## Auth labels and signup interaction feedback
+
+- [index.css](client/src/index.css) increases field label size and weight on both auth pages and adds a small hover and press movement to signup controls. Chromium verified both themes, role selection without navigation, and reduced motion. Build passed.
+- [Register.jsx](client/src/pages/auth/Register.jsx) tilts the signup card on Worker selection. Chromium at 1366 px Dark and 390 px Cream verified that the role changes on the same URL, the typed form value stays, the tomato overlay stays hidden and reduced motion skips the tilt.
+
+## GitHub update verification
+
+- Production build and live demo homepage, health, categories and worker listing checks passed. The API matrix passed against disposable MongoDB storage on D: using a temporary test copy with only the local port changed.
+- Rechecked the current signup content fade and slide in Chromium at 1440 px Dark and 390 px Cream. The role changes on the same route, form values stay in place and reduced motion skips the animation.
+- Added a paint-frame wait before removing the full orange overlay. Chromium verified full coverage on first load, Services, Login and Back at 1440 px Dark and 390 px Cream, and confirmed that anchors and reduced motion bypass the wipe.
+- FF-404 viva materials and FF-405 release backup remain open.
+
+## Shared Logout button styling
+
+- Added a dedicated class to the shared Navbar Logout button and applied the orange brand fill without changing ThemeToggle. Chromium fixture checks verified Customer, Worker and Admin desktop navigation plus the mobile menu; `npm.cmd run build` passed with the existing bundle-size warning.

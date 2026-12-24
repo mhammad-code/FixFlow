@@ -3,7 +3,7 @@
 **Last updated:** 24 December 2026 (Pakistan time)
 **Current Git branch:** `redesign/fixflow-ui`. The redesign snapshot is based on `38df1c3`. Use `git log -1 --oneline` and `git status --short --branch` for the current commit and tracking state.
 
-> UI-14 and role-aware navigation have been explicitly approved. UI-15 — Remaining Pages and Visual Consistency (final redesign phase) is now ready for review.
+> The owner approved UI-15, completing visual approval for the redesign. Final QA remains open.
 
 ## Mandatory Startup Reading Order
 
@@ -24,20 +24,32 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
 
 | Field | Current Value |
 | --- | --- |
-| **Last completed & approved task** | **UI-14 — Admin Dashboard & Role-Aware Navigation** *(UI-01 through UI-13 + orange ribbon transition + auth backdrop already approved)* |
-| **Current active task** | **UI-15 — Remaining Pages and Visual Consistency** *(implemented and ready for final visual approval)* |
-| **Pending approval** | **UI-15 visual approval** and review of the required worker profile photo flow |
+| **Last completed & approved task** | **UI-15 — Remaining Pages and Visual Consistency** |
+| **Current active task** | FF-403 passed. T01–T14 and HQA have recorded verification. |
+| **Pending approval** | Start FF-404 viva rehearsal and submission materials. |
 | **Git snapshot** | The owner requested that the current redesign, worker profile requirements and documentation be committed and pushed to the existing GitHub remote on the feature branch. |
-| **Exact next task** | Wait for explicit visual approval of **UI-15**. After approval, proceed to **FF-402..FF-405** final QA, production build and viva rehearsal. |
+| **Exact next task** | After approval, start **FF-404**. Check viva guide links and named functions, rehearse the main flows, and prepare the submission materials. |
 
 ---
 
 ## Recent Design Decisions
 
+- **Signup follow-up:** Signup opens Login with the newly created account's email locked in that form. The email comes from the server response via React Router state. Chromium verified that simulated older autofill could not change the login request's email. FF-402 separately verified both roles' account creation with disposable MongoDB.
+- **Auth pages:** Login and registration share [AuthPageHeader.jsx](client/src/components/common/AuthPageHeader.jsx). Login keeps its narrow single-column card; registration uses a wider card with name and email side by side on larger screens, while retaining a single-column phone layout. The headings lead directly into the forms, and shorter screens scroll naturally.
+- **Auth feedback:** Field labels use semibold type, and both Customer/Worker options have orange outlines and text. Selection uses a sliding pill; form content fades in and rises slightly without remounting or clearing entered values. The Worker note collapses out of the Customer layout and expands smoothly when selected, and the motion respects reduced-motion preferences.
+- **Shared Logout action:** The shared navigation renders Logout with the orange brand fill for Customer, Worker and Admin accounts. The theme toggle is unchanged.
+- **Auth copy follow-up:** Removed the booking-management and professional-join descriptions from Login and Registration. The existing account headings now lead directly into the forms with slightly more separation. Chromium verified both routes in Dark and Warm Cream at 1440, 768, 390 and 360 px, with no horizontal overflow; the client build passed.
+- **Footer motion:** Public footer links stay in normal flow. The photo eases out of a slight zoom and the fully inset wordmark rises as the photo band enters view. Reduced-motion users see the final artwork immediately.
+- **Page transition:** [PageTransition.jsx](client/src/components/common/PageTransition.jsx) covers every pathname change before paint, fills the viewport orange and reveals the next route in one cut. Same-page anchors and reduced motion bypass the wipe.
+
+- **Customer booking layout:** The owner removed the email verification trial and restored the previous signup and booking APIs. The new-booking form uses a focused [AppShell](client/src/components/common/AppShell.jsx) layout with a high-contrast back pill linking to the selected worker profile. Review the [booking previews](UI_REDESIGN.md) before final QA.
+
+- **Navbar sizing:** The owner chose the original navbar sizing. The local shrink trial was reverted, and the navbar source and styles match the pushed version.
+
 - **Worker profile navigation:** [AppShell](client/src/components/common/AppShell.jsx) resets both scroll containers on forward path changes, so opening a profile from the homepage starts at the top. Same-page filters, section anchors and browser history navigation bypass the reset.
 
 - **Latest photo change:** The hero and public footer use the same modern home photo by DARKMODE CINEMA, with separate crops. See [credits](README.md) and [previews](UI_REDESIGN.md). The footer keeps the soft bottom fade behind black `FIX` and orange `FLOW`. Worker and admin footers retain their workspace links. Older workshop previews are historical.
-- **Required worker profile fields:** [Profile](client/src/pages/Profile.jsx) requires a photo, service category, city, area, explicit visit fee and at least one working day before saving or resubmitting. The shared WorkerProfile validator enforces the same requirements for a save and for admin approval. The form lists missing fields and focuses the first one. Standalone availability and personal-details updates remain separate. [Worker photo controller](server/src/controllers/workerPhotoController.js) normalizes uploaded images to JPEG. Verify live persistence with an authorized test account after fixture checks.
+- **Required worker profile fields:** [Profile](client/src/pages/Profile.jsx) requires a photo, service category, city, area, explicit visit fee and at least one working day. The shared WorkerProfile validator enforces those requirements for save and admin approval. FF-402 verified focus on the missing photo, JPEG storage and profile reload with an isolated test account.
 - **Dual Theme (mandatory across all pages):** Dark (`#141110` canvas, `#FAF3E4` text, `#EF4A23` orange) and Warm Cream (`#FAF3E4` canvas, `#141110` text, `#EF4A23` orange), toggled via `ThemeToggle.jsx` and persisted in `localStorage` (`fixflow-theme`). No hardcoded colors outside `:root` tokens.
 - **Typography (UI-01 approved):** Local `Archivo Variable` (weight `700`, width `72%` hero / `88%` headings / `85%` compact desktop nav), `DM Sans Variable` body/forms, `Space Grotesk Variable` logo wordmark.
 - **Navbar (UI-02 approved):** Sticky floating pill header with equal outer grid tracks (centered nav pill), hand-drawn SVG link underlines, mobile hamburger menu, and role-aware bottom dock.
@@ -53,7 +65,7 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
   - Restored open dashed timeline with circular accented icon rings (`orange` / `sky` / `butter`), pill step numbers (`01`–`03`), hover ring fill, and editorial `HOW IT` *`WORKS`* heading (`HowItWorks.jsx`).
 - **Become a Professional (UI-07 approved):**
   - Bold editorial recruitment banner (`BecomeProfessional.jsx`) with `FOR PROFESSIONALS` pill, `TURN YOUR SKILLS / INTO EARNINGS.` heading, subtle orange corner tint, 2px borders, pill CTA with hover arrow nudge, and `ScrollTrigger` reveal. Role logic preserved (guest → `/register?role=worker`, worker → `/worker`, other roles → separate-account note).
-- **UI-15 — Remaining Pages and Visual Consistency (pending approval):**
+- **UI-15 — Remaining Pages and Visual Consistency (approved):**
   - Updated `Profile.jsx` (`ACCOUNT PROFILE.` editorial heading, shared `<StatusBadge />` for worker approval, `.auth-error` alerts, single-line `.profile-button-row .booking-submit`) and `NotFound.jsx` (centered editorial `404` card with role-aware `Back to Dashboard` / `Back to Home` button).
   - **UI-15 Previews:**
     - Profile: [Dark 1440 px](docs/screenshots/ui15-profile-dark-1440.png) | [Cream 1440 px](docs/screenshots/ui15-profile-cream-1440.png) | [Cream 390 px](docs/screenshots/ui15-profile-cream-390.png)
@@ -111,7 +123,7 @@ All core MERN features are built and committed on `main` / `38df1c3`:
 - **FF-105 & FF-201:** Public worker profile, 14-day PKT slot picker, booking creation with fee snapshot, searchable/filterable `/services` directory with URL query persistence.
 - **FF-202–205:** Personal/worker profile & weekly schedule editing, partial unique slot index (`409 SLOT_TAKEN`), atomic booking state machine + privacy-aware contact info, Customer & Worker dashboards with MongoDB-aggregated totals.
 - **FF-301–305:** Admin dashboard (approval/rejection with reason, resubmission, users directory, bookings overview, totals), 1–5 star customer reviews (one per completed booking), 404 page, and route guard cleanup.
-- **FF-401:** Partial API matrix passed (`server/tests/api.test.mjs`) before redesign; full `T01`–`T14` and `HQA` sign-off plus `FF-402`–`FF-405` remain open.
+- **FF-401:** `npm.cmd test` passed T01–T11 API coverage against a disposable local database. FF-402 verified T12, T13 and HQA with Chromium. FF-403 verified T14 with a clean cached install and Chromium restricted to loopback.
 
 ---
 
@@ -147,15 +159,13 @@ The source changes, project documentation and UI previews belong in the redesign
 ## Known Bugs & Pending Verification
 
 1. **UI-03 mobile screenshot freshness:** The `390 px` UI-03 screenshots (`ui03-dark-390.png`, `ui03-cream-390.png`) were captured immediately before a 1-line tweak changing mobile `.hero-section` `min-height` to `calc(100dvh - var(--dock-space))`. `npm run build` passed afterward; refresh mobile captures if requested.
-2. **Backend test suite safety:** **Do not run** `server/tests/api.test.mjs` until approved and hardened beyond a URI-suffix check (it clears five collections).
+2. **Backend test suite isolation:** `npm.cmd test` creates a fresh, generated database on local MongoDB. It rejects `TEST_MONGODB_URI` and removes only the database created by that run. The suite emitted Mongoose deprecation warnings for existing controller options.
 3. **Final QA open items (`FF-401`–`FF-405`):**
-   - Full `T01`–`T14` + `HQA` matrix (including session expiry/logout replay, outage recovery, offline startup, and direct SPA reloads on production build).
-   - `Profile.jsx` fetch error guard (avoid saving empty phone after failed fetch) and `BookService`/`SlotPicker` conflict message persistence.
+   - FF-402 verified that `Profile.jsx` blocks saving after a failed personal-details request and preserves the stored phone. The booking conflict message was previously verified with a browser fixture and the API conflict was verified in FF-401.
    - `/customer/bookings` dedicated route is absent (booking history currently lives on `/customer`).
    - `adminController.js` approval vs. worker availability edge case and consistent pagination across lists.
    - `README.md` flags unresolved rights/watermark on `service-painter.jpg` and the six supplied service photos — resolve before public deployment.
-   - Production serving path (building client and serving SPA fallback from Express) still needs verification in `FF-403`.
-4. **Live preview checks not yet re-run after UI-03:** Keyboard focus traversal on the Hero CTA, live marquee speed preference, and logout flow with the floating navbar overlay.
+   - Local production startup is documented in [README.md](README.md#local-production-build). FF-403 verified direct SPA reloads and same-origin API access.
 
 ---
 

@@ -1,6 +1,30 @@
-// Start the local API after database setup or an explicit development skip.
+// Start Express and serve the built React client in production.
+import { access } from 'node:fs/promises'
+import { extname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import express from 'express'
 import app from './app.js'
 import { connectDatabase } from './config/db.js'
+
+async function serveProductionClient() {
+  const clientDirectory = fileURLToPath(new URL('../../client/dist/', import.meta.url))
+  const indexFile = join(clientDirectory, 'index.html')
+  try {
+    await access(indexFile)
+  } catch {
+    throw new Error('Build the client with npm run build before starting in production.')
+  }
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: { code: 'NOT_FOUND', message: 'API route not found.' } })
+  })
+  app.use(express.static(clientDirectory, { index: false, redirect: false }))
+  // A direct React route reload needs the entry page. Missing assets should return 404.
+  app.get('/{*page}', (req, res, next) => {
+    if (extname(req.path) || !req.accepts('html')) return next()
+    res.set('Cache-Control', 'no-cache').sendFile(indexFile)
+  })
+}
 
 async function startServer() {
   const demo = process.argv.includes('--demo')
@@ -21,6 +45,7 @@ async function startServer() {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('Set PORT in server/.env to a valid port number.')
   }
+  if (process.env.NODE_ENV === 'production') await serveProductionClient()
 
   if (!demo && process.env.SKIP_DB === 'true' && process.env.NODE_ENV !== 'production') {
     console.warn('MongoDB connection skipped for local setup.')

@@ -456,9 +456,9 @@ The dates are targets. If feedback is pending, keep the section open and revise 
 
 ### Saturday, 26 December | Release and verification
 
-- [x] **FF-401** Run the complete checklist below, including all deferred acceptance checks, against an isolated test database. Record results and resolve blockers first.
-- [ ] **FF-402** Compare desktop and mobile screenshots with section 3. Check direct page reloads, image fallbacks, loading states and keyboard use.
-- [ ] **FF-403** Verify clean installation, seed, production build and local production start from the README. Confirm core functionality with external internet disconnected and local MongoDB running.
+- [x] **FF-401** Run the complete checklist below. T01–T11 passed in the API suite, T12, T13 and HQA passed in FF-402, and T14 passed in FF-403.
+- [x] **FF-402** Compare approved desktop and mobile previews and verify direct page reloads, image fallbacks, loading states and keyboard use.
+- [x] **FF-403** Verify clean installation, seed, production build and local production start from the README. Confirm core functionality in Chromium with external requests blocked and local MongoDB running.
 - [ ] **FF-404** Check every VIVA_GUIDE.md link and function against the working code. Rehearse tracing login, booking and worker approval from screen to database. Prepare source, lockfile, environment example, README, API summary, schema diagram, screenshots and a short demo script. Exclude secrets, node_modules and database dumps.
 - [ ] **FF-405** Back up the working release locally. If hosting is requested, verify the deployed login, booking and refresh flow separately. Keep the tested local copy.
 
@@ -466,7 +466,7 @@ The dates are targets. If feedback is pending, keep the section open and revise 
 
 ## 10. Release test matrix
 
-Automate API cases where practical. Use a dedicated test database. Refuse destructive test setup if the test URI matches the application database. Record expected and actual outcomes.
+Automate API cases where practical. The API suite uses a fresh, generated database per run on local MongoDB and rejects URI overrides. Record expected and actual outcomes.
 
 | ID | Scenario | Required result |
 |---|---|---|
