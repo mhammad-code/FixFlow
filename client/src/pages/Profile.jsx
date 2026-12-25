@@ -1,6 +1,6 @@
 // Let signed-in users edit personal details, and let workers manage their profile and schedule.
 import { useEffect, useState } from 'react'
-import { Check, Save } from 'lucide-react'
+import { Building2, Check, MapPin, Save } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getMyProfile, updateMyProfile } from '../api/userApi.js'
 import { getCategories } from '../api/categoryApi.js'
@@ -136,8 +136,8 @@ export default function Profile() {
     setPhotoError('')
     setPhotoMessage('')
 
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setPhotoError('Choose a JPG, PNG, or WebP photo up to 5 MB.')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 4 * 1024 * 1024) {
+      setPhotoError('Choose a JPG, PNG, or WebP photo up to 4 MB.')
       return
     }
     setSelectedPhoto(file)
@@ -287,7 +287,7 @@ export default function Profile() {
               <div className="booking-field">
                 <label htmlFor="worker-photo">Profile photo (required)</label>
                 <p className="theme-muted text-sm" id="worker-photo-help">
-                  Choose a clear photo of yourself, then crop it before saving. JPG, PNG, or WebP up to 5 MB.
+                  Choose a clear photo of yourself, then crop it before saving. JPG, PNG, or WebP up to 4 MB.
                   Your photo appears on your public listing when it is visible.
                 </p>
                 <input id="worker-photo" type="file" onChange={handlePhotoSelection}
@@ -353,31 +353,37 @@ export default function Profile() {
                 </div>
               </div>
 
-              <div className="profile-two-col">
+              <div className="profile-two-col profile-location-fields">
                 <div className="booking-field">
                   <label htmlFor="worker-city">City (required)</label>
-                  <input
-                    id="worker-city"
-                    type="text"
-                    maxLength={60}
-                    placeholder="e.g. Lahore"
-                    value={workerProfile.city}
-                    onChange={event => updateField('city', event.target.value)}
-                    required
-                  />
+                  <div className="field-with-icon">
+                    <Building2 size={16} aria-hidden="true" />
+                    <input
+                      id="worker-city"
+                      type="text"
+                      maxLength={60}
+                      placeholder="e.g. Lahore"
+                      value={workerProfile.city}
+                      onChange={event => updateField('city', event.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
 
                 <div className="booking-field">
-                  <label htmlFor="worker-area">Area (required)</label>
-                  <input
-                    id="worker-area"
-                    type="text"
-                    maxLength={80}
-                    placeholder="e.g. Gulberg"
-                    value={workerProfile.area}
-                    onChange={event => updateField('area', event.target.value)}
-                    required
-                  />
+                  <label htmlFor="worker-area">Area or neighbourhood (required)</label>
+                  <div className="field-with-icon">
+                    <MapPin size={16} aria-hidden="true" />
+                    <input
+                      id="worker-area"
+                      type="text"
+                      maxLength={80}
+                      placeholder="e.g. Gulberg"
+                      value={workerProfile.area}
+                      onChange={event => updateField('area', event.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
               </div>
 

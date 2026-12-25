@@ -19,8 +19,17 @@ export function handleError(error, req, res, next) {
       })
     }
   }
-  if (error.type === 'entity.parse.failed' || error.type === 'entity.too.large') {
+  if (error.type === 'entity.too.large') {
+    return res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'This request exceeds the allowed size.' } })
+  }
+  if (error.type === 'encoding.unsupported' || error.type === 'charset.unsupported') {
+    return res.status(415).json({ error: { code: 'UNSUPPORTED_ENCODING', message: 'This request uses an unsupported encoding.' } })
+  }
+  if (error.type === 'entity.parse.failed') {
     return res.status(400).json({ error: { code: 'INVALID_BODY', message: 'Check your request.' } })
+  }
+  if (error.code === 50) {
+    return res.status(503).json({ error: { code: 'QUERY_TIMEOUT', message: 'The request took too long. Please try again.' } })
   }
   console.error(JSON.stringify({ event: 'api_unexpected_error', method: req.method }))
   res.status(500).json({ error: { code: 'SERVER_ERROR', message: 'Something went wrong. Please retry.' } })

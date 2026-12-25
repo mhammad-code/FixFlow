@@ -3,6 +3,16 @@
 **Last updated:** 24 December 2026 (Pakistan time)
 **Current Git branch:** `redesign/fixflow-ui`. The redesign snapshot is based on `38df1c3`. Use `git log -1 --oneline` and `git status --short --branch` for the current commit and tracking state.
 
+> Current staging candidate `5150245` passed clean installation, production build, FF-401 and local production startup with a fresh database. [Verification results](PROGRESS.md#deployment-candidate-5150245). Next gate is staging HTTPS and a browser walkthrough across all three roles, followed by the release checks in the README.
+
+> Local follow-up adds status filters to Admin Dashboard → Bookings. Include this change in the next release candidate if approved.
+
+> Deployment hardening validates the production origin at startup, caps public directory database query time, and returns safe request-limit and encoding errors. Production FF-401 and origin checks passed locally. Verify HTTPS and trusted proxy settings on staging before going live.
+
+> Staging deployment preparation targets pushed commit `5153f0d`. Render and Atlas account-side setup is pending. The owner requested six to eight worker profiles. Use the registration and approval workflow with consenting workers for live listings, or clearly labeled fictional profiles confined to staging.
+
+> Render setup reached card verification. The owner approved preparing Vercel Hobby with the existing Atlas staging cluster. The local Vercel configuration passes build, production FF-401 and a local function smoke check. Push the Vercel files before importing the branch and verify actual Vercel routing, Atlas reachability and HTTPS flows on staging.
+
 > The owner approved UI-15, completing visual approval for the redesign. Final QA remains open.
 
 > The owner moved deployment readiness ahead of the viva. A fresh backend pass at `51cb0e2` passed FF-401 and additional API checks in a disposable MongoDB database. See [PROGRESS.md](PROGRESS.md#pre-deployment-backend-verification) for coverage. The next release step is to choose the hosting target, configure HTTPS and the production database, and verify the deployed flows. FF-404 remains pending.
@@ -16,6 +26,18 @@
 > Worker profile photos now have [a crop preview](client/src/components/common/WorkerPhotoCrop.jsx) and a larger portrait on the account editor and public worker profile. The existing upload endpoint still validates the saved image and restricts upload to the signed-in worker.
 
 > Worker acceptance now waits for a customer decision. The booking date list shows only saved working weekdays. Chrome and isolated API checks passed. Existing accepted bookings remain confirmed. See [booking follow-up](PROGRESS.md#customer-confirmation-and-working-day-selection).
+
+> Customer and worker dashboards refresh booking statuses on focus and while visible. A completed customer booking links directly to the five-star review form until a review is submitted. Customers can send private complaints and suggestions from Booking Details for admins to read under Feedback.
+
+> Customer and worker dashboard booking lists show newest requests first by `createdAt`, including within status tabs. Booking Details highlights the current timeline step in orange and disables manual resizing of the feedback message box.
+
+> Workers see submitted stars under the Completed badge on each booking card. Booking Details and public worker profiles share `ReviewEntry` for the score, date and written review, which is styled as a quotation. Worker View Details shows the numeric score with the written review.
+
+> Private feedback shows an inline confirmation after FixFlow accepts a complaint or suggestion.
+
+> The admin Users directory opens on Customers and switches to Workers via role buttons with aligned icons and labels. Only the selected list is fetched through the existing admin-only API, which retains its 100-account limit per request.
+
+> The service directory highlights active filters and puts Reset filters beside the section heading. Directory and worker profile City/Area controls share icon and label styling.
 
 > Fresh Login fields start blank and unlock on field interaction. The browser handles saved-login suggestions on the fields. The signup redirect still carries only the newly registered email.
 
@@ -52,12 +74,14 @@ Then check `git status --short --branch` and `git log -1 --oneline`. Never store
 
 ## Recent Design Decisions
 
+- The owner declined WhatsApp booking notifications. The Twilio trial integration was removed. Booking updates stay in the existing dashboards.
+
 - **Signup follow-up:** Signup opens Login with the newly created account's email locked in that form. The email comes from the server response via React Router state. Chromium verified that simulated older autofill could not change the login request's email. FF-402 separately verified both roles' account creation with disposable MongoDB.
 - **Auth pages:** Login and registration share [AuthPageHeader.jsx](client/src/components/common/AuthPageHeader.jsx). Login keeps its narrow single-column card; registration uses a wider card with name and email side by side on larger screens, while retaining a single-column phone layout. The headings lead directly into the forms, and shorter screens scroll naturally.
 - **Auth feedback:** Customer and Worker options keep fixed orange outlines. The signup form fades out before the role changes, then slides back with its entered values intact. Reduced motion switches roles immediately.
 - **Shared Logout action:** The shared navigation renders Logout with the orange brand fill for Customer, Worker and Admin accounts. The theme toggle is unchanged.
 - **Auth copy follow-up:** Removed the booking-management and professional-join descriptions from Login and Registration. The existing account headings now lead directly into the forms with slightly more separation. Chromium verified both routes in Dark and Warm Cream at 1440, 768, 390 and 360 px, with no horizontal overflow; the client build passed.
-- **Footer motion:** Public footer links stay in normal flow. The photo eases out of a slight zoom and the fully inset wordmark rises as the photo band enters view. Reduced-motion users see the final artwork immediately.
+- **Footer motion:** Public footer links stay in normal flow. A page-colored cover slides up as the photo band enters view, and the FIXFLOW letters rise in a staggered sequence. Reduced-motion users see the final artwork immediately.
 - **Footer photo and contact:** The public footer ends with the photo and FIXFLOW wordmark. The photo's upper 40% blends into the page background. A short copyright line sits above the photo and Public Contact shows the supplied WhatsApp number and email.
 - **Page transition:** [PageTransition.jsx](client/src/components/common/PageTransition.jsx) eases into full orange at 400 ms on the GSAP timeline. Same-page anchors, desktop auth-to-auth navigation and reduced motion bypass the wipe.
 - **Auth shared frame:** [AuthLayout](client/src/components/common/AuthLayout.jsx) keeps the photo panel mounted between Login and Signup. Login is on the right and Signup is on the left on desktop. The 460 ms swap moves the fade to the form edge and preserves the photo direction. Login adapts its height and spacing to shorter screens. Narrow screens use the one-column form.

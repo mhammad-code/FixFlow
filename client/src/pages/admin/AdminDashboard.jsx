@@ -1,8 +1,9 @@
 // Let administrators monitor totals, approve or reject workers, view users and inspect bookings.
 import { useCallback, useEffect, useState } from 'react'
-import { Check, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { BriefcaseBusiness, Check, UserRound, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { getAdminUsers, getAdminWorkers, updateWorkerApproval } from '../../api/adminApi.js'
+import { getAdminFeedback, getAdminUsers, getAdminWorkers, updateWorkerApproval } from '../../api/adminApi.js'
 import { getDashboard } from '../../api/dashboardApi.js'
 import { listBookings } from '../../api/bookingApi.js'
 import StatusBadge from '../../components/common/StatusBadge.jsx'
@@ -15,6 +16,7 @@ const SECTIONS = [
   { key: 'applications', label: 'Worker Applications' },
   { key: 'bookings', label: 'Bookings' },
   { key: 'users', label: 'Users' },
+  { key: 'feedback', label: 'Feedback' },
 ]
 
 const APPROVAL_TABS = [
@@ -24,19 +26,40 @@ const APPROVAL_TABS = [
   { key: '', label: 'All' },
 ]
 
+const BOOKING_FILTERS = [
+  { key: '', label: 'All' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'awaiting_confirmation', label: 'Awaiting confirmation' },
+  { key: 'accepted', label: 'Confirmed' },
+  { key: 'in_progress', label: 'In Progress' },
+  { key: 'completed', label: 'Completed' },
+  { key: 'rejected', label: 'Rejected' },
+  { key: 'declined', label: 'Declined' },
+  { key: 'cancelled', label: 'Cancelled' },
+]
+
+const USER_FILTERS = [
+  { role: 'customer', label: 'Customers', icon: UserRound, emptyMessage: 'No customers found.' },
+  { role: 'worker', label: 'Workers', icon: BriefcaseBusiness, emptyMessage: 'No workers found.' },
+]
+
 export default function AdminDashboard() {
   const { user, restoreSession } = useAuth()
   const [section, setSection] = useState('applications')
   const [summary, setSummary] = useState(null)
   const [workers, setWorkers] = useState([])
   const [users, setUsers] = useState([])
+  const [userRole, setUserRole] = useState('customer')
   const [bookings, setBookings] = useState([])
+  const [bookingStatus, setBookingStatus] = useState('')
+  const [feedback, setFeedback] = useState([])
   const [activeTab, setActiveTab] = useState('pending')
   const [status, setStatus] = useState('loading')
   const [busyId, setBusyId] = useState('')
   const [rejectingId, setRejectingId] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
+  const userFilter = USER_FILTERS.find(filter => filter.role === userRole)
 
   const loadSummary = useCallback(async () => {
     try {
@@ -55,11 +78,16 @@ export default function AdminDashboard() {
         const data = await getAdminWorkers(activeTab, signal)
         setWorkers(data)
       } else if (section === 'users') {
-        const data = await getAdminUsers('', signal)
+        const data = await getAdminUsers(userRole, signal)
+        if (signal?.aborted) return
         setUsers(data)
       } else if (section === 'bookings') {
-        const data = await listBookings(undefined, signal)
+        const data = await listBookings(bookingStatus ? { status: bookingStatus } : undefined, signal)
+        if (signal?.aborted) return
         setBookings(data)
+      } else if (section === 'feedback') {
+        const data = await getAdminFeedback(signal)
+        setFeedback(data)
       }
       setStatus('ready')
     } catch (err) {
@@ -70,7 +98,7 @@ export default function AdminDashboard() {
         setStatus('error')
       }
     }
-  }, [section, activeTab, restoreSession])
+  }, [section, activeTab, userRole, bookingStatus, restoreSession])
 
   useEffect(() => {
     loadSummary()
@@ -129,6 +157,7 @@ export default function AdminDashboard() {
               aria-selected={section === item.key}
               className={section === item.key ? 'filter-tab is-active' : 'filter-tab'}
               onClick={() => {
+                if (item.key !== section) setStatus('loading')
                 setSection(item.key)
                 setRejectingId('')
                 setReason('')
@@ -302,11 +331,28 @@ export default function AdminDashboard() {
 
       {section === 'bookings' && (
         <section className="detail-card">
-          <h2>All bookings</h2>
-          {error && <p className="auth-error mt-4" role="alert">{error}</p>}
+          <h2>Bookings</h2>
+          <div className="filter-tabs mt-4" role="group" aria-label="Filter bookings by status">
+            {BOOKING_FILTERS.map(({ key, label }) => (
+              <button
+                key={key || 'all'}
+                type="button"
+                className={bookingStatus === key ? 'filter-tab is-active' : 'filter-tab'}
+                aria-pressed={bookingStatus === key}
+                onClick={() => {
+                  if (bookingStatus === key) return
+                  setStatus('loading')
+                  setBookingStatus(key)
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {status === 'error' && error && <p className="auth-error mt-4" role="alert">{error}</p>}
           {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading bookings...</p>}
           {status === 'ready' && bookings.length === 0 && (
-            <p className="theme-muted mt-4">No bookings found yet.</p>
+            <p className="theme-muted mt-4">{bookingStatus ? 'No bookings match this status.' : 'No bookings found yet.'}</p>
           )}
           {status === 'ready' && bookings.length > 0 && (
             <ul className="booking-list mt-4">
@@ -318,27 +364,77 @@ export default function AdminDashboard() {
         </section>
       )}
 
-      {section === 'users' && (
+      {section === 'feedback' && (
         <section className="detail-card">
-          <h2>Users directory</h2>
+          <h2>Recent customer feedback</h2>
           {error && <p className="auth-error mt-4" role="alert">{error}</p>}
-          {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading users...</p>}
-          {status === 'ready' && users.length === 0 && (
-            <p className="theme-muted mt-4">No users found.</p>
+          {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading feedback...</p>}
+          {status === 'ready' && feedback.length === 0 && (
+            <p className="theme-muted mt-4">No feedback received yet.</p>
           )}
-          {status === 'ready' && users.length > 0 && (
+          {status === 'ready' && feedback.length > 0 && (
             <ul className="booking-list mt-4">
-              {users.map(account => (
-                <li key={account.id} className="booking-card-top booking-card">
-                  <div>
-                    <strong>{account.name}</strong>
-                    <p className="theme-muted text-sm">{account.email}</p>
+              {feedback.map(item => (
+                <li key={item.id} className="booking-card">
+                  <div className="booking-card-top">
+                    <strong>{item.customerName || 'Customer'} · {item.workerName || 'Worker'}</strong>
+                    <StatusBadge status={item.kind} />
                   </div>
-                  <StatusBadge status={account.role} />
+                  <p className="profile-bio">{item.message}</p>
+                  <Link className="booking-detail-link" to={`/bookings/${item.bookingId}`}>View booking</Link>
                 </li>
               ))}
             </ul>
           )}
+        </section>
+      )}
+
+      {section === 'users' && (
+        <section className="detail-card">
+          <div className="dashboard-section-head">
+            <h2>Users directory</h2>
+            <div className="filter-tabs" role="group" aria-label="Filter users by role">
+              {USER_FILTERS.map(({ role, label, icon: Icon }) => (
+                <button
+                  key={role}
+                  type="button"
+                  className={`filter-tab directory-role-button${userRole === role ? ' is-active' : ''}`}
+                  aria-pressed={userRole === role}
+                  aria-controls="admin-user-directory-results"
+                  onClick={() => {
+                    if (userRole === role) return
+                    setStatus('loading')
+                    setError('')
+                    setUserRole(role)
+                  }}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div id="admin-user-directory-results" className="mt-4">
+            {status === 'error' && error && <p className="auth-error" role="alert">{error}</p>}
+            {status === 'loading' && <p className="theme-muted" role="status">Loading {userFilter.label.toLowerCase()}...</p>}
+            {status === 'ready' && (
+              users.length ? (
+                <ul className="booking-list" aria-label={userFilter.label}>
+                  {users.map(account => (
+                    <li key={account.id} className="booking-card-top booking-card">
+                      <div className="min-w-0 wrap-anywhere">
+                        <strong>{account.name}</strong>
+                        <p className="theme-muted text-sm">{account.email}</p>
+                      </div>
+                      <StatusBadge status={account.role} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="theme-muted">{userFilter.emptyMessage}</p>
+              )
+            )}
+          </div>
         </section>
       )}
     </main>

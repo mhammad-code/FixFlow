@@ -1,11 +1,13 @@
 // Display one booking's full details, privacy-aware contact info, timeline and allowed actions.
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, MapPin, Phone, Star } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { ArrowLeft, CalendarDays, MapPin, Phone } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getBooking, updateBookingStatus } from '../api/bookingApi.js'
 import StatusBadge from '../components/common/StatusBadge.jsx'
 import ReviewForm from '../components/common/ReviewForm.jsx'
+import ReviewEntry from '../components/common/ReviewEntry.jsx'
+import BookingFeedbackForm from '../components/common/BookingFeedbackForm.jsx'
 import { getAllowedBookingActions } from '../components/common/bookingActions.js'
 
 const PKT_FORMAT = new Intl.DateTimeFormat('en-PK', {
@@ -21,7 +23,9 @@ const PKT_FORMAT = new Intl.DateTimeFormat('en-PK', {
 
 export default function BookingDetails() {
   const { id } = useParams()
+  const { hash } = useLocation()
   const { user } = useAuth()
+  const reviewHeading = useRef(null)
   const [booking, setBooking] = useState(null)
   const [status, setStatus] = useState('loading')
   const [busyAction, setBusyAction] = useState('')
@@ -41,6 +45,10 @@ export default function BookingDetails() {
       })
     return () => controller.abort()
   }, [id])
+
+  useEffect(() => {
+    if (hash === '#booking-review' && status === 'ready') reviewHeading.current?.focus()
+  }, [hash, id, status])
 
   async function handleAction(action) {
     setBusyAction(action)
@@ -163,18 +171,21 @@ export default function BookingDetails() {
       </section>
 
       {booking.status === 'completed' && (
-        <section className="detail-card">
-          <h2>Review</h2>
+        <section className="detail-card" aria-labelledby="booking-review">
+          <h2 id="booking-review" ref={reviewHeading} tabIndex={-1}>
+            {user?.role === 'customer' ? 'Your rating & review' : 'Customer rating & review'}
+          </h2>
           {booking.review ? (
-            <div className="mt-3">
-              <span className="worker-rating">
-                <Star size={16} fill="currentColor" aria-hidden="true" />
-                {booking.review.rating}/5
-              </span>
-              <p className="profile-bio">{booking.review.comment}</p>
+            <div className="mt-4">
+              <ReviewEntry
+                review={booking.review}
+                author={user?.role === 'customer' ? 'You' : booking.customerName}
+                showStars={user?.role !== 'worker'}
+              />
             </div>
           ) : user?.role === 'customer' ? (
             <ReviewForm
+              key={booking.id}
               bookingId={booking.id}
               onSubmitted={review => setBooking(prev => ({ ...prev, review }))}
             />
@@ -184,20 +195,31 @@ export default function BookingDetails() {
         </section>
       )}
 
+      {user?.role === 'customer' && (
+        <BookingFeedbackForm key={booking.id} bookingId={booking.id} submittedKinds={booking.feedbackKindsSubmitted ?? []}
+          onSubmitted={kind => setBooking(previous => ({
+            ...previous, feedbackKindsSubmitted: [...(previous.feedbackKindsSubmitted ?? []), kind],
+          }))} />
+      )}
+
       <section className="detail-card">
         <h2>Status timeline</h2>
         {booking.history.length === 0 ? (
           <p className="theme-muted mt-2">No status history recorded.</p>
         ) : (
           <ol className="booking-timeline">
-            {booking.history.map((entry, idx) => (
-              <li key={`${entry.status}-${idx}`}>
-                <StatusBadge status={entry.status} />
-                <span className="theme-muted text-sm">
-                  by <strong className="theme-text">{entry.actorName}</strong> &middot; {PKT_FORMAT.format(new Date(entry.time))} PKT
-                </span>
-              </li>
-            ))}
+            {booking.history.map((entry, idx) => {
+              const isCurrent = idx === booking.history.length - 1 && entry.status === booking.status
+              return (
+                <li key={`${entry.status}-${idx}`} aria-current={isCurrent ? 'step' : undefined}>
+                  <StatusBadge status={entry.status} />
+                  <span className="theme-muted text-sm">
+                    by <strong className="theme-text">{entry.actorName}</strong>
+                    <time dateTime={entry.time}>{PKT_FORMAT.format(new Date(entry.time))} PKT</time>
+                  </span>
+                </li>
+              )
+            })}
           </ol>
         )}
       </section>

@@ -23,3 +23,8 @@ export async function updateBookingStatus(id, action) {
   const response = await http.patch(`/bookings/${encodeURIComponent(id)}/status`, { action })
   return response.data.data
 }
+
+export async function sendBookingFeedback(id, feedback) {
+  const response = await http.post(`/bookings/${encodeURIComponent(id)}/feedback`, feedback)
+  return response.data.data
+}

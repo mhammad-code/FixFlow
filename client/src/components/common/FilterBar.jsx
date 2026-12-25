@@ -1,5 +1,5 @@
 // Let visitors search, filter, sort and reset the public professional directory.
-import { RotateCcw, Search } from 'lucide-react'
+import { Building2, MapPin, RotateCcw, Search } from 'lucide-react'
 
 export default function FilterBar({ filters, categories, onChange, onReset, hasActiveFilters }) {
   function update(field, value) {
@@ -7,16 +7,24 @@ export default function FilterBar({ filters, categories, onChange, onReset, hasA
   }
 
   return (
-    <form className="filter-bar" role="search" onSubmit={event => event.preventDefault()}>
+    <form className="filter-bar" role="search" aria-label="Filter professionals" onSubmit={event => event.preventDefault()}>
+      <div className="filter-bar-heading">
+        <h2>Filter professionals</h2>
+        <button type="button" className="filter-reset" onClick={onReset} disabled={!hasActiveFilters}>
+          <RotateCcw size={15} aria-hidden="true" /> Reset filters
+        </button>
+      </div>
+
       <div className="filter-field filter-search">
         <label htmlFor="filter-q">Search</label>
-        <div className="filter-input-wrap">
+        <div className="field-with-icon">
           <Search size={16} aria-hidden="true" />
           <input
             id="filter-q"
             type="search"
             placeholder="Name, service, or area"
             value={filters.q}
+            data-active={Boolean(filters.q.trim())}
             onChange={event => update('q', event.target.value)}
           />
         </div>
@@ -27,6 +35,7 @@ export default function FilterBar({ filters, categories, onChange, onReset, hasA
         <select
           id="filter-category"
           value={filters.category}
+          data-active={Boolean(filters.category)}
           onChange={event => update('category', event.target.value)}
         >
           <option value="">All services</option>
@@ -38,31 +47,28 @@ export default function FilterBar({ filters, categories, onChange, onReset, hasA
 
       <div className="filter-field">
         <label htmlFor="filter-city">City</label>
-        <input
-          id="filter-city"
-          type="text"
-          placeholder="e.g. Lahore"
-          value={filters.city}
-          onChange={event => update('city', event.target.value)}
-        />
+        <div className="field-with-icon">
+          <Building2 size={16} aria-hidden="true" />
+          <input id="filter-city" type="text" placeholder="e.g. Lahore" value={filters.city}
+            data-active={Boolean(filters.city.trim())} onChange={event => update('city', event.target.value)} />
+        </div>
       </div>
 
       <div className="filter-field">
-        <label htmlFor="filter-area">Area</label>
-        <input
-          id="filter-area"
-          type="text"
-          placeholder="e.g. Gulberg"
-          value={filters.area}
-          onChange={event => update('area', event.target.value)}
-        />
+        <label htmlFor="filter-area">Area or neighbourhood</label>
+        <div className="field-with-icon">
+          <MapPin size={16} aria-hidden="true" />
+          <input id="filter-area" type="text" placeholder="e.g. Gulberg" value={filters.area}
+            data-active={Boolean(filters.area.trim())} onChange={event => update('area', event.target.value)} />
+        </div>
       </div>
 
-      <div className="filter-field">
-        <label htmlFor="filter-rating">Min rating</label>
+      <div className="filter-field filter-refinement">
+        <label htmlFor="filter-rating">Minimum rating</label>
         <select
           id="filter-rating"
           value={filters.minRating}
+          data-active={Boolean(filters.minRating)}
           onChange={event => update('minRating', event.target.value)}
         >
           <option value="">Any rating</option>
@@ -72,8 +78,8 @@ export default function FilterBar({ filters, categories, onChange, onReset, hasA
         </select>
       </div>
 
-      <div className="filter-field">
-        <label htmlFor="filter-fee">Max fee (PKR)</label>
+      <div className="filter-field filter-refinement">
+        <label htmlFor="filter-fee">Maximum visit fee (PKR)</label>
         <input
           id="filter-fee"
           type="number"
@@ -81,15 +87,17 @@ export default function FilterBar({ filters, categories, onChange, onReset, hasA
           step="100"
           placeholder="e.g. 1200"
           value={filters.maxFee}
+          data-active={filters.maxFee !== ''}
           onChange={event => update('maxFee', event.target.value)}
         />
       </div>
 
-      <div className="filter-field">
+      <div className="filter-field filter-refinement">
         <label htmlFor="filter-sort">Sort by</label>
         <select
           id="filter-sort"
           value={filters.sort}
+          data-active={filters.sort !== 'rating'}
           onChange={event => update('sort', event.target.value)}
         >
           <option value="rating">Highest rated</option>
@@ -98,16 +106,6 @@ export default function FilterBar({ filters, categories, onChange, onReset, hasA
         </select>
       </div>
 
-      <div className="filter-actions">
-        <button
-          type="button"
-          className="filter-reset"
-          onClick={onReset}
-          disabled={!hasActiveFilters}
-        >
-          <RotateCcw size={15} aria-hidden="true" /> Reset
-        </button>
-      </div>
     </form>
   )
 }

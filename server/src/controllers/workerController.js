@@ -149,7 +149,8 @@ export async function listWorkers(req, res) {
     },
   )
 
-  const [result] = await WorkerProfile.aggregate(pipeline)
+  // Bound the database work of a public directory search.
+  const [result] = await WorkerProfile.aggregate(pipeline).option({ maxTimeMS: 5000 })
   const workers = result?.items || []
   const total = result?.total?.[0]?.count || 0
 

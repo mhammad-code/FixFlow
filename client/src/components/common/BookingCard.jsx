@@ -1,7 +1,7 @@
 // Present one booking summary with links to details and allowed role-specific actions.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Star } from 'lucide-react'
 import { updateBookingStatus } from '../../api/bookingApi.js'
 import StatusBadge from './StatusBadge.jsx'
 import { getAllowedBookingActions } from './bookingActions.js'
@@ -46,7 +46,16 @@ export default function BookingCard({ booking, role, onUpdated }) {
           </p>
           <p className="text-sm mt-1">{booking.issue}</p>
         </div>
-        <StatusBadge status={booking.status} overdue={booking.overdue} />
+        <div className="booking-card-status">
+          <StatusBadge status={booking.status} overdue={booking.overdue} />
+          {role === 'worker' && booking.status === 'completed' && booking.rating != null && (
+            <span className="rating-display booking-card-rating" role="img" aria-label={`${booking.rating} out of 5 stars`}>
+              {[1, 2, 3, 4, 5].map(value => (
+                <Star key={value} size={14} fill={value <= booking.rating ? 'currentColor' : 'none'} aria-hidden="true" />
+              ))}
+            </span>
+          )}
+        </div>
       </div>
 
       {error && <p className="theme-alert text-sm" role="alert">{error}</p>}
@@ -55,6 +64,11 @@ export default function BookingCard({ booking, role, onUpdated }) {
         <Link className="booking-detail-link" to={`/bookings/${booking.id}`}>
           View Details <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
+        {role === 'customer' && booking.canReview && (
+          <Link className="booking-detail-link" to={`/bookings/${booking.id}#booking-review`}>
+            <Star size={15} aria-hidden="true" /> Rating &amp; review
+          </Link>
+        )}
         {actions.length > 0 && (
           <div className="booking-action-group">
             {actions.map(({ action, label, style }) => (

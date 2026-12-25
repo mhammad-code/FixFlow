@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, MapPin, Star } from 'lu
 import { getWorker } from '../api/workerApi.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { WorkerAvatar } from '../components/common/WorkerCard.jsx'
+import ReviewEntry from '../components/common/ReviewEntry.jsx'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -142,21 +143,13 @@ export default function WorkerProfile() {
       )}
 
       <section className="detail-card">
-        <h2>Reviews</h2>
+        <h2>Customer reviews</h2>
         {worker.reviews.length === 0 ? (
           <p className="theme-muted mt-2">No reviews yet.</p>
         ) : (
           <ul className="profile-reviews">
             {worker.reviews.map(review => (
-              <li key={review.id}>
-                <div className="profile-review-top">
-                  <strong>{review.customerName}</strong>
-                  <span className="worker-rating">
-                    <Star size={14} fill="currentColor" aria-hidden="true" /> {review.rating}/5
-                  </span>
-                </div>
-                {review.comment && <p className="theme-muted mt-1">{review.comment}</p>}
-              </li>
+              <li key={review.id}><ReviewEntry review={review} author={review.customerName} /></li>
             ))}
           </ul>
         )}

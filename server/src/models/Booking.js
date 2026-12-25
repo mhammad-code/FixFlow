@@ -26,7 +26,9 @@ const bookingSchema = new mongoose.Schema({
 }, { timestamps: true })
 
 bookingSchema.index({ customerId: 1, scheduledAt: -1 })
+bookingSchema.index({ customerId: 1, createdAt: -1, _id: -1 })
 bookingSchema.index({ workerId: 1, scheduledAt: -1 })
+bookingSchema.index({ workerId: 1, createdAt: -1, _id: -1 })
 // Rejection, decline and cancellation release the hour while preserving history.
 bookingSchema.index({ workerId: 1, scheduledAt: 1 }, {
   unique: true,

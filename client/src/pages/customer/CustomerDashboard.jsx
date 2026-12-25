@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { getDashboard } from '../../api/dashboardApi.js'
 import { listBookings } from '../../api/bookingApi.js'
 import BookingCard from '../../components/common/BookingCard.jsx'
+import useBookingRefresh from '../../hooks/useBookingRefresh.js'
 
 const FILTERS = [
   { key: '', label: 'All' },
@@ -31,9 +32,10 @@ export default function CustomerDashboard() {
     setError('')
     try {
       const [dashData, bookingData] = await Promise.all([
-        getDashboard('customer'),
+        getDashboard('customer', signal),
         listBookings(activeFilter ? { status: activeFilter } : undefined, signal),
       ])
+      if (signal.aborted) return
       setSummary(dashData)
       setBookings(bookingData)
       setStatus('ready')
@@ -47,12 +49,11 @@ export default function CustomerDashboard() {
     }
   }, [activeFilter, restoreSession])
 
+  const refresh = useBookingRefresh(loadData)
+
   useEffect(() => {
-    const controller = new AbortController()
     setStatus('loading')
-    loadData(controller.signal)
-    return () => controller.abort()
-  }, [loadData])
+  }, [activeFilter])
 
   const counts = summary?.counts || {}
 
@@ -115,7 +116,7 @@ export default function CustomerDashboard() {
         {status === 'error' && (
           <div className="mt-4" role="alert">
             <p className="auth-error">{error}</p>
-            <button type="button" className="filter-reset mt-3" onClick={() => loadData()}>Retry</button>
+            <button type="button" className="filter-reset mt-3" onClick={refresh}>Retry</button>
           </div>
         )}
         {status === 'ready' && bookings.length === 0 && (
@@ -126,7 +127,7 @@ export default function CustomerDashboard() {
         {status === 'ready' && bookings.length > 0 && (
           <ul className="booking-list mt-4">
             {bookings.map(item => (
-              <BookingCard key={item.id} booking={item} role="customer" onUpdated={() => loadData()} />
+              <BookingCard key={item.id} booking={item} role="customer" onUpdated={refresh} />
             ))}
           </ul>
         )}

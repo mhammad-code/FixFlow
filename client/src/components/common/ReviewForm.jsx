@@ -4,14 +4,14 @@ import { Star } from 'lucide-react'
 import { createReview } from '../../api/reviewApi.js'
 
 export default function ReviewForm({ bookingId, onSubmitted }) {
-  const [rating, setRating] = useState(5)
+  const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (busy) return
+    if (busy || !rating) return
     setBusy(true)
     setError('')
     try {
@@ -26,29 +26,27 @@ export default function ReviewForm({ bookingId, onSubmitted }) {
 
   return (
     <form className="booking-form" onSubmit={handleSubmit}>
-      <fieldset className="slot-group">
+      <fieldset className="slot-group" disabled={busy} aria-describedby="review-rating-selection">
         <legend>Your rating</legend>
         <div className="rating-picker">
-          {[1, 2, 3, 4, 5].map(value => {
-            const active = rating === value
-            return (
-              <button
-                key={value}
-                type="button"
-                className={active ? 'slot-button is-selected' : 'slot-button'}
-                aria-pressed={active}
-                onClick={() => setRating(value)}
-              >
-                <Star size={14} fill={active ? 'currentColor' : 'none'} className="inline mr-1" aria-hidden="true" />
-                {value}
-              </button>
-            )
-          })}
+          {[1, 2, 3, 4, 5].map(value => (
+            <label className="rating-choice" key={value}>
+              <input className="sr-only" type="radio" name="rating" value={value}
+                checked={rating === value} onChange={() => setRating(value)} required
+                aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`} />
+              <span className={value <= rating ? 'rating-star is-filled' : 'rating-star'}>
+                <Star size={26} aria-hidden="true" />
+              </span>
+            </label>
+          ))}
         </div>
+        <p id="review-rating-selection" className="theme-muted text-sm mt-2">
+          {rating ? `${rating} out of 5 selected` : 'Choose 1 to 5 stars.'}
+        </p>
       </fieldset>
 
       <div className="booking-field">
-        <label htmlFor="review-comment">Your review</label>
+        <label htmlFor="review-comment">Written review</label>
         <textarea
           id="review-comment"
           rows={3}
