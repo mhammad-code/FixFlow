@@ -98,6 +98,9 @@ test.after(async () => {
 })
 
 test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', async () => {
+  const oversized = await api('/auth/register', { method: 'POST', body: { name: 'x'.repeat(17 * 1024) } })
+  assert.equal(oversized.status, 413)
+  assert.equal(oversized.json.error.code, 'PAYLOAD_TOO_LARGE')
   // T01: Register duplicate email with different casing -> 409
   const c1 = await loginRegisteredAccount(await api('/auth/register', {
     method: 'POST',

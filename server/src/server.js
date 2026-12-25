@@ -41,6 +41,13 @@ async function startServer() {
     throw new Error('Set a random JWT_SECRET of at least 32 characters in server/.env.')
   }
   if (!process.env.CLIENT_ORIGIN) throw new Error('Set CLIENT_ORIGIN in server/.env.')
+  if (process.env.NODE_ENV === 'production') {
+    const origin = URL.parse(process.env.CLIENT_ORIGIN)
+    const localHttp = origin?.protocol === 'http:' && origin.hostname === '127.0.0.1'
+    if (!origin || origin.origin !== process.env.CLIENT_ORIGIN || (!localHttp && origin.protocol !== 'https:')) {
+      throw new Error('Set CLIENT_ORIGIN to the exact HTTPS website origin without a trailing slash. Local production checks can use HTTP on 127.0.0.1.')
+    }
+  }
   if (demo) {
     process.env.CLIENT_ORIGIN = 'http://127.0.0.1:5174'
     console.log('Demo mode: fixflow_demo')

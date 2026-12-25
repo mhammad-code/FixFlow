@@ -269,6 +269,7 @@ Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/sr
 2. **API call:** `Services()` loads dropdown options from `getCategories()` (`GET /api/categories`) and fetches matching workers and pagination metadata using `getWorkerPage(params, signal)` in [workerApi.js](client/src/api/workerApi.js) (`GET /api/workers`).
 3. **Server filtering:** `listWorkers` in [workerController.js](server/src/controllers/workerController.js) escapes user search text with `escapeRegex`, applies `$match` filters for approved/available profiles, city, area, fee, category slug and search term, computes ratings from [Review](server/src/models/Review.js), applies `minRating` and `sort`, and returns `{ data, meta }` using `$facet`.
 4. **States:** React shows loading, error with **Retry**, empty state with **Reset filters**, or the responsive `<WorkerCard />` grid with result count. Styling uses existing Dark and Warm Cream CSS variables.
+5. **Search time limit:** `listWorkers` gives the MongoDB directory query five seconds. [handleError](server/src/middleware/errorMiddleware.js) returns a safe 503 if MongoDB reaches its query limit, and the directory offers Retry.
 
 **Demo.** Click a service card on the homepage (for example `Plumber`), add a city (`Lahore`) and max fee (`1000`), and switch sort to `Fee: Low to high`. The active fields are highlighted. Refresh to show filters persist, then click **Reset filters** beside the filter heading.
 

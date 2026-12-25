@@ -7,6 +7,8 @@
 
 > Local follow-up adds status filters to Admin Dashboard → Bookings. Include this change in the next release candidate if approved.
 
+> Deployment hardening validates the production origin at startup, caps public directory database query time, and returns safe request-limit and encoding errors. Production FF-401 and origin checks passed locally. Verify HTTPS and trusted proxy settings on staging before going live.
+
 > The owner approved UI-15, completing visual approval for the redesign. Final QA remains open.
 
 > The owner moved deployment readiness ahead of the viva. A fresh backend pass at `51cb0e2` passed FF-401 and additional API checks in a disposable MongoDB database. See [PROGRESS.md](PROGRESS.md#pre-deployment-backend-verification) for coverage. The next release step is to choose the hosting target, configure HTTPS and the production database, and verify the deployed flows. FF-404 remains pending.
