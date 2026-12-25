@@ -3,6 +3,10 @@
 **Last updated:** 24 December 2026 (Pakistan time)
 **Current Git branch:** `redesign/fixflow-ui`. The redesign snapshot is based on `38df1c3`. Use `git log -1 --oneline` and `git status --short --branch` for the current commit and tracking state.
 
+> Current staging candidate `5150245` passed clean installation, production build, FF-401 and local production startup with a fresh database. [Verification results](PROGRESS.md#deployment-candidate-5150245). Next gate is staging HTTPS and a browser walkthrough across all three roles, followed by the release checks in the README.
+
+> Local follow-up adds status filters to Admin Dashboard → Bookings. Include this change in the next release candidate if approved.
+
 > The owner approved UI-15, completing visual approval for the redesign. Final QA remains open.
 
 > The owner moved deployment readiness ahead of the viva. A fresh backend pass at `51cb0e2` passed FF-401 and additional API checks in a disposable MongoDB database. See [PROGRESS.md](PROGRESS.md#pre-deployment-backend-verification) for coverage. The next release step is to choose the hosting target, configure HTTPS and the production database, and verify the deployed flows. FF-404 remains pending.

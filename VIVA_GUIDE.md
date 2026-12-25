@@ -375,6 +375,7 @@ Open [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) and [adminC
 3. **Directory filters:** Open Admin Dashboard → Users. Customers is selected first. Click Workers to replace the list below. `loadSectionData` in [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) calls [getAdminUsers](client/src/api/adminApi.js) with the selected role and the request's abort signal. Each admin-only request returns up to 100 accounts for that role.
 
 - **Are password hashes ever returned in `/api/admin/users`?** No. `.select('name email role createdAt')` explicitly excludes them.
+- **How does the admin filter bookings?** Open Admin Dashboard → Bookings and select Pending, Completed, or another status. `loadSectionData` in [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) passes the selected status to `listBookings` in [bookingApi.js](client/src/api/bookingApi.js). The [server controller](server/src/controllers/bookingController.js) validates the status before querying MongoDB. All clears the status filter.
 - **How are admin totals guaranteed accurate?** They use MongoDB `countDocuments` and `aggregate` directly on the stored collections.
 
 ## FF-303 - Ratings and reviews

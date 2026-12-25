@@ -35,6 +35,8 @@ For an offline viva with seeded accounts, run `npm.cmd run seed` once during set
 
 ## Hosted deployment on Render with MongoDB Atlas
 
+**Staging candidate:** select `redesign/fixflow-ui` and verify that the deployment uses commit `5150245` for the release checked below. Select `main` for a live release only after the tested changes are present there. [Local release checks](PROGRESS.md#deployment-candidate-5150245)
+
 1. Create a staging database and a separate live database. Create database users scoped to the corresponding databases, allow the hosting service's outbound network access, and use the Atlas connection string with the database name in its path.
 2. Run the bootstrap once per database from a trusted machine with access to Atlas. Put `NODE_ENV=production`, `MONGODB_URI`, `BOOTSTRAP_DB_NAME`, `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` in a private, Git-ignored `server/.env.bootstrap` file. The database name must match the URI path. Use a unique admin password of at least 16 characters and at most 72 bytes. From the repo root, run `npm run bootstrap:deployment`. The command adds missing categories and creates the first admin while preserving existing accounts and category settings. Keep the credentials in a password manager and remove the temporary env file afterward.
 3. Create a Render Node Web Service from the GitHub `main` branch once the prepared commit is there. Leave Root Directory at the repository root, select Node 24, use `npm ci --include=dev && npm run build` as the build command, `npm start` as the start command, and `/api/health` as the health-check path.
