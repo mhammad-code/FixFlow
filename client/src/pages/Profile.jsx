@@ -136,8 +136,8 @@ export default function Profile() {
     setPhotoError('')
     setPhotoMessage('')
 
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setPhotoError('Choose a JPG, PNG, or WebP photo up to 5 MB.')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 4 * 1024 * 1024) {
+      setPhotoError('Choose a JPG, PNG, or WebP photo up to 4 MB.')
       return
     }
     setSelectedPhoto(file)
@@ -287,7 +287,7 @@ export default function Profile() {
               <div className="booking-field">
                 <label htmlFor="worker-photo">Profile photo (required)</label>
                 <p className="theme-muted text-sm" id="worker-photo-help">
-                  Choose a clear photo of yourself, then crop it before saving. JPG, PNG, or WebP up to 5 MB.
+                  Choose a clear photo of yourself, then crop it before saving. JPG, PNG, or WebP up to 4 MB.
                   Your photo appears on your public listing when it is visible.
                 </p>
                 <input id="worker-photo" type="file" onChange={handlePhotoSelection}

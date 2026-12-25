@@ -49,7 +49,7 @@ app.get('/api/worker/profile', requireAuth, requireRole('worker'), getOwnWorkerP
 app.patch('/api/worker/profile', requireAuth, requireRole('worker'), updateWorkerProfile)
 app.get('/api/worker/profile/photo', requireAuth, requireRole('worker'), getOwnWorkerPhoto)
 app.put('/api/worker/profile/photo', requireAuth, requireRole('worker'),
-  limitWorkerPhotos, express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb', inflate: false }),
+  limitWorkerPhotos, express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '4mb', inflate: false }),
   uploadWorkerPhoto)
 app.use('/api/users', userRoutes)
 app.use('/api/categories', categoryRoutes)

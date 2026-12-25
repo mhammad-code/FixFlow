@@ -9,6 +9,10 @@
 
 > Deployment hardening validates the production origin at startup, caps public directory database query time, and returns safe request-limit and encoding errors. Production FF-401 and origin checks passed locally. Verify HTTPS and trusted proxy settings on staging before going live.
 
+> Staging deployment preparation targets pushed commit `5153f0d`. Render and Atlas account-side setup is pending. The owner requested six to eight worker profiles. Use the registration and approval workflow with consenting workers for live listings, or clearly labeled fictional profiles confined to staging.
+
+> Render setup reached card verification. The owner approved preparing Vercel Hobby with the existing Atlas staging cluster. The local Vercel configuration passes build, production FF-401 and a local function smoke check. Push the Vercel files before importing the branch and verify actual Vercel routing, Atlas reachability and HTTPS flows on staging.
+
 > The owner approved UI-15, completing visual approval for the redesign. Final QA remains open.
 
 > The owner moved deployment readiness ahead of the viva. A fresh backend pass at `51cb0e2` passed FF-401 and additional API checks in a disposable MongoDB database. See [PROGRESS.md](PROGRESS.md#pre-deployment-backend-verification) for coverage. The next release step is to choose the hosting target, configure HTTPS and the production database, and verify the deployed flows. FF-404 remains pending.
