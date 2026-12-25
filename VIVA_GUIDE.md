@@ -106,7 +106,7 @@ Fresh Login fields start blank. `enableLoginEditing` unlocks them when a visitor
 
 ## FF-103 - Restore and authorize a dashboard
 
-Open [App.jsx](client/src/App.jsx). [AuthProvider](client/src/context/AuthContext.jsx) calls `restoreSession` on startup. [getSession](client/src/api/authApi.js) sends `GET /api/auth/me` through [authRoutes.js](server/src/routes/authRoutes.js). [requireAuth](server/src/middleware/authMiddleware.js) verifies the cookie signature, audience and expiry, reads [User](server/src/models/User.js) and matches sessionVersion. [getCurrentUser](server/src/controllers/authController.js) returns the safe fields. A 401 means guest. A connection error gives a retry action.
+Open [App.jsx](client/src/App.jsx). [AuthProvider](client/src/context/AuthContext.jsx) calls `restoreSession` in the background while public routes render. `SessionBoundary` waits on account routes before applying guest and role guards. [getSession](client/src/api/authApi.js) sends `GET /api/auth/me` through [authRoutes.js](server/src/routes/authRoutes.js). [requireAuth](server/src/middleware/authMiddleware.js) verifies the cookie signature, audience and expiry, reads [User](server/src/models/User.js) and matches sessionVersion. [getCurrentUser](server/src/controllers/authController.js) returns the safe fields. A 401 means guest. A connection error gives a retry action on account routes.
 
 `ProtectedDashboard` sends guests opening `/admin` to [Login](client/src/pages/auth/Login.jsx) with an administrator sign-in message. Signed-in customers and workers see [AdminAccessDenied](client/src/pages/admin/AdminAccessDenied.jsx). For dashboard data, [getDashboard](client/src/api/dashboardApi.js) calls [dashboardRoutes.js](server/src/routes/dashboardRoutes.js), which runs `requireAuth`, then `checkDashboardRole` and [requireRole](server/src/middleware/roleMiddleware.js). A role mismatch returns 403. [dashboardController.getDashboard](server/src/controllers/dashboardController.js) takes the account from the verified session and looks up [WorkerProfile](server/src/models/WorkerProfile.js) by that user's ID for worker approval status. These requests change no records.
 
@@ -669,11 +669,3 @@ Open [Profile.jsx](client/src/pages/Profile.jsx) and [NotFound.jsx](client/src/p
 1. `Profile.jsx` reuses `.services-title`, `<StatusBadge />`, `.auth-error`, `.slot-button`, and `.profile-button-row` so personal details and worker scheduling match the rest of FixFlow in both themes.
 2. `NotFound.jsx` reads `useAuth()` to send `admin` and `worker` accounts back to their own dashboard (`/{role}`) and guests/customers back to `/`.
 3. Every hand-written screen across the entire app now shares the same dual-theme CSS variables, `Archivo Variable` display headings, `DM Sans Variable` body typography, 2px borders, and `prefers-reduced-motion` support.
-## Account emails with Brevo
-
-Start in [authRoutes.js](server/src/routes/authRoutes.js). `register` creates a pending email verification for new customers and workers when Brevo is configured. [sendEmailVerification and verifyEmail](server/src/controllers/emailVerificationController.js) store only a token hash and verify the inbox link plus the signup password before enabling login. [requestPasswordReset and resetPassword](server/src/controllers/passwordResetController.js) send a separate expiring link, consume it atomically, hash the new password and increment `sessionVersion`. [accountEmail](server/src/controllers/accountEmail.js) sends the links through Brevo using the configured site origin.
-
-**Demo.** On staging, register a new customer, verify the address, then use Forgot Password and sign in with the new password.
-
-- **Why keep only the token hash?** A stored hash cannot be submitted as the original email token.
-- **Why does verification ask for the signup password?** Reading the email alone does not activate an account whose signup password was chosen by another person.

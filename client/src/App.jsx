@@ -1,5 +1,6 @@
 // Route guests and signed-in accounts to the correct FixFlow screens.
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom'
+import { LoaderCircle } from 'lucide-react'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 import AppShell from './components/common/AppShell.jsx'
 import AuthLayout from './components/common/AuthLayout.jsx'
@@ -17,8 +18,23 @@ import NotFound from './pages/NotFound.jsx'
 import AdminAccessDenied from './pages/admin/AdminAccessDenied.jsx'
 import Register from './pages/auth/Register.jsx'
 import Login from './pages/auth/Login.jsx'
-import PasswordReset from './pages/auth/PasswordReset.jsx'
-import EmailVerification from './pages/auth/EmailVerification.jsx'
+
+function SessionBoundary() {
+  const { loading, sessionError, restoreSession } = useAuth()
+  if (loading) return (
+    <main className="grid min-h-[45vh] place-items-center" role="status">
+      <LoaderCircle className="motion-safe:animate-spin" size={26} aria-hidden="true" />
+      <span className="sr-only">Loading account</span>
+    </main>
+  )
+  if (sessionError) return (
+    <main className="p-8 text-center">
+      <p role="alert">{sessionError}</p>
+      <button type="button" className="theme-link mt-4" onClick={restoreSession}>Retry</button>
+    </main>
+  )
+  return <Outlet />
+}
 
 function GuestRoute() {
   const { user } = useAuth()
@@ -74,27 +90,26 @@ export default function App() {
       <PageTransition />
       <AuthProvider>
         <Routes>
-          <Route element={<GuestRoute />}>
-            <Route element={<AuthLayout />}>
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
+          <Route element={<SessionBoundary />}>
+            <Route element={<GuestRoute />}>
+              <Route element={<AuthLayout />}>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+              </Route>
             </Route>
-          </Route>
-          <Route element={<AuthLayout />}>
-            <Route path="/forgot-password" element={<PasswordReset key="request" />} />
-            <Route path="/reset-password" element={<PasswordReset key="confirm" confirm />} />
-            <Route path="/verify-email" element={<EmailVerification />} />
           </Route>
           <Route element={<AppShell />}>
             <Route index element={<Home />} />
             <Route path="/services" element={<Services />} />
             <Route path="/workers/:id" element={<WorkerProfile />} />
-            <Route path="/book/:workerId" element={<ProtectedCustomer><BookService /></ProtectedCustomer>} />
-            <Route path="/bookings/:id" element={<ProtectedBookingDetails />} />
-            <Route path="/profile" element={<ProtectedProfile />} />
-            {['customer', 'worker', 'admin'].map(role => (
-              <Route key={role} path={'/' + role} element={<ProtectedDashboard role={role} />} />
-            ))}
+            <Route element={<SessionBoundary />}>
+              <Route path="/book/:workerId" element={<ProtectedCustomer><BookService /></ProtectedCustomer>} />
+              <Route path="/bookings/:id" element={<ProtectedBookingDetails />} />
+              <Route path="/profile" element={<ProtectedProfile />} />
+              {['customer', 'worker', 'admin'].map(role => (
+                <Route key={role} path={'/' + role} element={<ProtectedDashboard role={role} />} />
+              ))}
+            </Route>
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

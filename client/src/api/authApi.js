@@ -11,24 +11,6 @@ export async function loginAccount(credentials) {
   return response.data.data
 }
 
-export async function requestPasswordReset(email) {
-  const response = await http.post('/auth/forgot-password', { email })
-  return response.data.data.message
-}
-
-export async function resetPassword(token, password) {
-  await http.post('/auth/reset-password', { token, password })
-}
-
-export async function resendEmailVerification(email) {
-  const response = await http.post('/auth/resend-verification', { email })
-  return response.data.data.message
-}
-
-export async function verifyEmail(token, password) {
-  await http.post('/auth/verify-email', { token, password })
-}
-
 export async function getSession() {
   try {
     const response = await http.get('/auth/me')

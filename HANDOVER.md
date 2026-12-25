@@ -1,6 +1,8 @@
 # FixFlow Coding Agent Handover
 
-> Local Brevo integration adds signup email verification, resend and password reset. Existing accounts retain sign-in. Client build, production FF-401 and mocked email controller checks passed. Brevo sender, Vercel secrets and live inbox verification remain pending.
+> Brevo suspended sending. Signup email verification and password reset were removed locally at the owner's request. Existing users, including previously pending signups, can sign in with their account passwords. The removal is pending rollout to Vercel. The previous implementation is in `f0acd26`.
+
+> Public pages now render while the session restores in the background. Account routes use `SessionBoundary` to wait with an accessible spinner before applying guest and role guards. Build and isolated Chrome checks passed. Vercel rollout is pending.
 
 > Atlas bootstrap verified six active categories and the first admin in `fixflow_staging`. After updating the Vercel database connection, the live homepage and health endpoint returned 200, the category endpoint returned six categories, and the signed-out session endpoint returned 401. The staging admin password was rotated, prior sessions invalidated, and live API login verified with HTTP 200. Worker onboarding and durable Atlas network access remain pending.
 

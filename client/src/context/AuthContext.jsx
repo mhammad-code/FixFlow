@@ -50,15 +50,8 @@ export function AuthProvider({ children }) {
     navigate('/', { replace: true })
   }
 
-  if (loading) return <main className="p-8" role="status">Checking your session...</main>
-  if (error) return (
-    <main className="p-8">
-      <p role="alert">{error}</p>
-      <button className="mt-4 underline" onClick={restoreSession}>Retry</button>
-    </main>
-  )
   return (
-    <AuthContext.Provider value={{ user, justLoggedOut, login, logout, restoreSession }}>
+    <AuthContext.Provider value={{ user, justLoggedOut, login, logout, restoreSession, loading, sessionError: error }}>
       {children}
     </AuthContext.Provider>
   )
