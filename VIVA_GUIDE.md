@@ -271,7 +271,7 @@ Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/sr
 4. **States:** React shows loading, error with **Retry**, empty state with **Reset filters**, or the responsive `<WorkerCard />` grid with result count. Styling uses existing Dark and Warm Cream CSS variables.
 5. **Search time limit:** `listWorkers` gives the MongoDB directory query five seconds. [handleError](server/src/middleware/errorMiddleware.js) returns a safe 503 if MongoDB reaches its query limit, and the directory offers Retry.
 
-**Vercel trace.** Open [the API function](api/%5B...path%5D.mjs) first. `handler` validates deployment settings, waits for `connectDatabase`, then passes the request to the same Express `app`. React still calls `/api` on the same domain. Check `/api/health` after deployment to verify the database connection.
+**Vercel trace.** Open [vercel.json](vercel.json) first. It rewrites `/api` requests to [the API function](api/entry.mjs), where `handler` restores the endpoint path, validates deployment settings, waits for `connectDatabase`, then passes the request to the same Express `app`. Check `/api/health` after deployment to verify the database connection.
 
 **Demo.** Click a service card on the homepage (for example `Plumber`), add a city (`Lahore`) and max fee (`1000`), and switch sort to `Fee: Low to high`. The active fields are highlighted. Refresh to show filters persist, then click **Reset filters** beside the filter heading.
 

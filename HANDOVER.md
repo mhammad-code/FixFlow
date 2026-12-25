@@ -13,6 +13,8 @@
 
 > Render setup reached card verification. The owner approved preparing Vercel Hobby with the existing Atlas staging cluster. The local Vercel configuration passes build, production FF-401 and a local function smoke check. Push the Vercel files before importing the branch and verify actual Vercel routing, Atlas reachability and HTTPS flows on staging.
 
+> Vercel staging serves the frontend at `https://fixflow-eight-beryl.vercel.app`. Live `/api/auth/me` returned a Vercel 404 and `/api/health` returned `DATABASE_NOT_READY`. A local rewrite fix routes nested endpoints through `api/entry.mjs` and passed the local rewrite smoke check. Push and redeploy after owner approval, then verify hosted API routing and Atlas connectivity.
+
 > The owner approved UI-15, completing visual approval for the redesign. Final QA remains open.
 
 > The owner moved deployment readiness ahead of the viva. A fresh backend pass at `51cb0e2` passed FF-401 and additional API checks in a disposable MongoDB database. See [PROGRESS.md](PROGRESS.md#pre-deployment-backend-verification) for coverage. The next release step is to choose the hosting target, configure HTTPS and the production database, and verify the deployed flows. FF-404 remains pending.
