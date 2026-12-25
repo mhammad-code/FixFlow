@@ -8,6 +8,7 @@ import { listBookings } from '../../api/bookingApi.js'
 import { updateWorkerProfile } from '../../api/workerApi.js'
 import BookingCard from '../../components/common/BookingCard.jsx'
 import StatusBadge from '../../components/common/StatusBadge.jsx'
+import useBookingRefresh from '../../hooks/useBookingRefresh.js'
 
 const FILTERS = [
   { key: '', label: 'All' },
@@ -34,9 +35,10 @@ export default function WorkerDashboard() {
     setError('')
     try {
       const [dashData, bookingData] = await Promise.all([
-        getDashboard('worker'),
+        getDashboard('worker', signal),
         listBookings(activeFilter ? { status: activeFilter } : undefined, signal),
       ])
+      if (signal.aborted) return
       setSummary(dashData)
       setBookings(bookingData)
       setStatus('ready')
@@ -50,12 +52,11 @@ export default function WorkerDashboard() {
     }
   }, [activeFilter, restoreSession])
 
+  const refresh = useBookingRefresh(loadData)
+
   useEffect(() => {
-    const controller = new AbortController()
     setStatus('loading')
-    loadData(controller.signal)
-    return () => controller.abort()
-  }, [loadData])
+  }, [activeFilter])
 
   async function handleToggleAvailability() {
     if (!summary || toggleBusy) return
@@ -165,7 +166,7 @@ export default function WorkerDashboard() {
         {error && <p className="auth-error mt-4" role="alert">{error}</p>}
         {status === 'loading' && <p className="theme-muted mt-4" role="status">Loading bookings...</p>}
         {status === 'error' && (
-          <button type="button" className="filter-reset mt-3" onClick={() => loadData()}>Retry</button>
+          <button type="button" className="filter-reset mt-3" onClick={refresh}>Retry</button>
         )}
         {status === 'ready' && bookings.length === 0 && (
           <p className="theme-muted mt-4">
@@ -175,7 +176,7 @@ export default function WorkerDashboard() {
         {status === 'ready' && bookings.length > 0 && (
           <ul className="booking-list mt-4">
             {bookings.map(item => (
-              <BookingCard key={item.id} booking={item} role="worker" onUpdated={() => loadData()} />
+              <BookingCard key={item.id} booking={item} role="worker" onUpdated={refresh} />
             ))}
           </ul>
         )}

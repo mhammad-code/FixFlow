@@ -104,7 +104,15 @@ export default function Footer() {
         <img src={homeRepairPhoto} alt="" width="1920" height="1440" loading="lazy" />
         <div className="footer-photo-scrim" aria-hidden="true" />
         <p className="footer-photo-name" aria-hidden="true">
-          <span>FIX</span><span className="footer-photo-flow">FLOW</span>
+          {[...'FIXFLOW'].map((letter, index) => (
+            <span
+              key={index}
+              className={index >= 3 ? 'footer-photo-letter footer-photo-flow' : 'footer-photo-letter'}
+              style={{ '--letter-delay': `${index * 5}%` }}
+            >
+              {letter}
+            </span>
+          ))}
         </p>
       </div>
 

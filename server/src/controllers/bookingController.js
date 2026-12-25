@@ -2,6 +2,7 @@
 import mongoose from 'mongoose'
 import Booking, { bookingStatuses } from '../models/Booking.js'
 import Review from '../models/Review.js'
+import BookingFeedback from '../models/BookingFeedback.js'
 import WorkerProfile from '../models/WorkerProfile.js'
 import {
   getKarachiDateString,
@@ -114,13 +115,26 @@ export async function listBookings(req, res) {
     filter.status = statusQuery
   }
 
+  const sort = req.user.role === 'admin'
+    ? { scheduledAt: -1 }
+    : { createdAt: -1, _id: -1 }
+
   const bookings = await Booking.find(filter)
-    .sort({ scheduledAt: -1 })
+    .sort(sort)
     .limit(50)
     .populate('workerId', 'name')
     .populate('customerId', 'name')
     .populate('categoryId', 'name')
     .lean()
+
+  const completedIds = req.user.role === 'customer' || req.user.role === 'worker'
+    ? bookings.filter(item => item.status === 'completed').map(item => item._id)
+    : []
+  // Look up submitted reviews for this page of completed bookings in one query.
+  const reviews = completedIds.length
+    ? await Review.find({ bookingId: { $in: completedIds } }).select('bookingId rating -_id').lean()
+    : []
+  const ratingsByBooking = new Map(reviews.map(review => [String(review.bookingId), review.rating]))
 
   res.json({
     data: bookings.map(item => ({
@@ -134,6 +148,8 @@ export async function listBookings(req, res) {
       scheduledAt: item.scheduledAt,
       issue: item.issue,
       status: item.status,
+      canReview: req.user.role === 'customer' && item.status === 'completed' && !ratingsByBooking.has(String(item._id)),
+      rating: req.user.role === 'worker' ? ratingsByBooking.get(String(item._id)) : undefined,
       overdue: isAwaitingDecisionPastStart(item),
       createdAt: item.createdAt,
     })),
@@ -187,6 +203,9 @@ export async function getBooking(req, res) {
   const review = booking.status === 'completed'
     ? await Review.findOne({ bookingId: booking._id }).select('rating comment createdAt').lean()
     : null
+  const feedbackKindsSubmitted = isCustomer
+    ? await BookingFeedback.distinct('kind', { bookingId: booking._id })
+    : undefined
 
   res.json({
     data: {
@@ -204,6 +223,7 @@ export async function getBooking(req, res) {
       status: booking.status,
       slotHeld: booking.slotHeld,
       overdue: isAwaitingDecisionPastStart(booking),
+      feedbackKindsSubmitted,
       review: review ? {
         id: review._id,
         rating: review.rating,

@@ -1,5 +1,9 @@
 # FixFlow progress
 
+## FF-203 follow-up — WhatsApp notifications declined
+
+- Removed the trial notification code, configuration, setup notes and booking-link login changes. Booking creation and dashboard updates use the existing in-app flow.
+
 ## FF-101 — Verified and complete, 23 December 2026
 
 The [roadmap](PROJECT_ROADMAP.md) records FF-101 as complete. Database checks resumed after installation.
@@ -659,3 +663,30 @@ UI-14 and role-aware navigation approved by owner (`yes next]`). Completed the f
 - [Services.jsx](client/src/pages/Services.jsx) adds URL-backed pagination, preserves filters on page changes and resets paging when filters change. Mobile Chrome reached all 50 fixture profiles and recovered from a deep link to an out-of-range page.
 - Production build and the API suite passed. A disposable local production process verified all-interface binding, health, immutable assets, SPA deep links and dotfile 404s. An isolated bootstrap verified database selection, six categories, one administrator and safe repeat runs.
 - [Deployment instructions](README.md#hosted-deployment-on-render-with-mongodb-atlas) cover staging, secrets, database provisioning and custom DNS. Actual hosted HTTPS, proxy settings, backup restore, photo rights and mixed traffic capacity still require verification before the public site launch.
+
+## Footer slide reveal and wordmark ripple
+
+- [Footer.jsx](client/src/components/common/Footer.jsx) renders the decorative wordmark in staggered letters. [index.css](client/src/index.css) moves a page-colored cover up as the artwork enters view, then raises the FIXFLOW letters left to right.
+- Production build passed. Chrome checked the cover, stagger, reverse scrolling and final wordmark at 1440×900 and 390×844. Reduced motion showed the final artwork immediately.
+
+## Booking status refresh and private feedback
+
+- **FF-204:** [useBookingRefresh](client/src/hooks/useBookingRefresh.js) updates the customer and worker dashboards on focus and every 20 seconds while visible. Worker decisions still follow the server's assigned-worker and scheduled-time checks. Chrome exercised Accept, customer Confirm, dashboard refresh, Start job and Mark completed on a disposable booking.
+- **FF-303 follow-up:** [BookingFeedbackForm](client/src/components/common/BookingFeedbackForm.jsx) sends one private complaint and one suggestion per owned booking. The [admin Feedback tab](client/src/pages/admin/AdminDashboard.jsx) shows the 50 most recent submissions. Completed-visit ratings remain in the separate public review flow.
+- Production build and isolated API checks passed. The suite verified input validation, duplicate submissions, customer ownership and admin access. Chrome verified a customer complaint appeared in the admin tab and stayed out of the worker view.
+
+- Feedback form polish: made the type selector full-width and set stronger labels above both fields. Chrome verified the layout at 1440 and 390 px. Production build passed.
+
+- Star rating polish: completed customer booking cards link directly to the review section. [ReviewForm](client/src/components/common/ReviewForm.jsx) provides five native radio stars with no preset rating. Mobile Chrome checked the shortcut, keyboard selection, and persistence of a three-star review. The build and isolated API suite passed.
+- FF-205 follow-up: [listBookings](server/src/controllers/bookingController.js) sorts customer requests by creation date before the 50-row limit. [Booking](server/src/models/Booking.js) declares a matching index. A targeted controller check with a stubbed query passed for customer All and Pending and the existing worker and admin order. Browser and database checks are pending.
+- FF-205 follow-up: [listBookings](server/src/controllers/bookingController.js) orders worker visits by the nearest upcoming appointment, followed by recent past visits. [BookingDetails](client/src/pages/BookingDetails.jsx) highlights the current timeline step in orange. [Shared CSS](client/src/index.css) displays the timeline horizontally on desktop and vertically on smaller screens, and disables manual resizing of the feedback textarea. Client build, targeted ordering checks with a stubbed query, and isolated Chrome CSS checks at 1440, 768, 390 and 360 px passed. Signed-in browser verification is pending.
+- FF-205 correction: the worker dashboard now sorts by request creation time, newest first, before the 50-row limit. [Booking](server/src/models/Booking.js) declares a matching worker index. A targeted controller check with a stubbed query passed for All, Pending, Confirmed, timestamp ties, customer and admin ordering. Signed-in browser and live database checks are pending.
+- FF-303 follow-up: [listBookings](server/src/controllers/bookingController.js) checks stored reviews for the customer's completed bookings in one query. [BookingCard](client/src/components/common/BookingCard.jsx) uses `canReview` to show the shortcut only while a review can be submitted. Client build and targeted controller checks for reviewed, unreviewed, pending and different roles passed. Signed-in browser verification is pending.
+- FF-303 worker rating display: `listBookings` returns the numeric rating on the worker's completed bookings. [BookingCard](client/src/components/common/BookingCard.jsx) renders stars below Completed, while [BookingDetails](client/src/pages/BookingDetails.jsx) shows workers the written review. Client build and targeted controller checks passed. Signed-in browser verification is pending.
+- FF-303 feedback confirmation: [BookingFeedbackForm](client/src/components/common/BookingFeedbackForm.jsx) displays a highlighted, screen-reader-announced confirmation after a successful submission. Client build passed. Signed-in submission check is pending.
+- FF-302 follow-up: [AdminDashboard](client/src/pages/admin/AdminDashboard.jsx) lists Customers, Workers and Administrators in separate sections and shows an empty message for each role without accounts. The existing role filter is called once per section. Client build and targeted role filter checks passed. Signed-in browser verification is pending.
+- FF-303 review polish: [ReviewEntry](client/src/components/common/ReviewEntry.jsx) gives Booking Details and worker profiles a shared layout for the author, date, score and written review. [ReviewForm](client/src/components/common/ReviewForm.jsx) labels the rating and comment separately and shows the selected score. Client build and targeted rendered-markup checks passed. Browser visual verification is pending.
+- FF-302 directory polish: [AdminDashboard](client/src/pages/admin/AdminDashboard.jsx) switches between Customers and Workers using two role buttons and fetches only the selected list. The client build and Chrome interaction checks passed at 1440 and 390 px with a fixture API. A live sign-in check is pending.
+- FF-302 button polish: adjusted role button icon spacing and vertical alignment in [AdminDashboard](client/src/pages/admin/AdminDashboard.jsx) and [shared CSS](client/src/index.css). Client build passed. An isolated Chrome layout check measured an 8px gap in both buttons.
+- FF-303 written review polish: [ReviewEntry](client/src/components/common/ReviewEntry.jsx) renders comments as a distinct quote in Booking Details and public worker profiles. Client build and markup checks for line breaks and escaped text passed. Browser visual verification is pending.
+- FF-201 filter polish: [FilterBar](client/src/components/common/FilterBar.jsx) improves label contrast, active states, layout and Reset filters placement. [Profile](client/src/pages/Profile.jsx) uses matching City and Area styling. Client build and directory Chrome checks for active values, reset, API query and no overflow at 1440 and 390 px passed with a fixture API. Signed-in worker profile browser check is pending.

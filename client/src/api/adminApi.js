@@ -13,6 +13,11 @@ export async function getAdminUsers(role, signal) {
   return response.data.data
 }
 
+export async function getAdminFeedback(signal) {
+  const response = await http.get('/admin/feedback', { signal })
+  return response.data.data
+}
+
 export async function updateWorkerApproval(workerId, payload) {
   const response = await http.patch(`/admin/workers/${encodeURIComponent(workerId)}/approval`, payload)
   return response.data.data

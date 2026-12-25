@@ -384,6 +384,8 @@ All other transitions are invalid. Use atomic conditional updates matching the a
 
 Only the booking customer can post one review after completion. Derive both participant IDs from the booking. Ratings update on the next profile fetch. Completed visit fees equal the sum of completed booking fee snapshots.
 
+Customer and worker dashboards refresh visible booking statuses automatically and when returning to the tab. Separately from a public review, a booking owner can send one private complaint and one private suggestion for that booking. Administrators can read these submissions in their Feedback tab.
+
 ## 8. REST API contract
 
 Base path /api. Use JSON with a data field on success, optional pagination metadata, and an error object with code, message and optional field errors on failure. Use 201 for creates, 200 or 204 for successful changes, 400 for malformed input, 401 for missing sessions, 403 for disallowed roles, 404 for missing or inaccessible private records and 409 for conflicts.

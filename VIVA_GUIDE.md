@@ -270,7 +270,7 @@ Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/sr
 3. **Server filtering:** `listWorkers` in [workerController.js](server/src/controllers/workerController.js) escapes user search text with `escapeRegex`, applies `$match` filters for approved/available profiles, city, area, fee, category slug and search term, computes ratings from [Review](server/src/models/Review.js), applies `minRating` and `sort`, and returns `{ data, meta }` using `$facet`.
 4. **States:** React shows loading, error with **Retry**, empty state with **Reset filters**, or the responsive `<WorkerCard />` grid with result count. Styling uses existing Dark and Warm Cream CSS variables.
 
-**Demo.** Click a service card on the homepage (for example `Plumber`), add a city (`Lahore`) and max fee (`1000`), switch sort to `Fee: Low to high`, refresh the page to show filters persist, then click **Reset**.
+**Demo.** Click a service card on the homepage (for example `Plumber`), add a city (`Lahore`) and max fee (`1000`), and switch sort to `Fee: Low to high`. The active fields are highlighted. Refresh to show filters persist, then click **Reset filters** beside the filter heading.
 
 - **Why does the page reset after changing a filter?** The new search can return fewer pages. Starting at page one shows its first available results.
 
@@ -336,6 +336,8 @@ Open [bookingController.js](server/src/controllers/bookingController.js) and [Bo
 - **Can a worker start a future visit early?** No. The server requires `scheduledAt <= now` for `start`.
 - **Can a worker start without customer confirmation?** No. The server requires the confirmed `accepted` state and the assigned worker.
 
+Both dashboards call [useBookingRefresh](client/src/hooks/useBookingRefresh.js) to reload their booking list and totals when the tab regains focus or every 20 seconds while visible. A successful action also refreshes the sender's dashboard immediately.
+
 ## FF-205 - Customer and worker dashboards
 
 Open [CustomerDashboard.jsx](client/src/pages/customer/CustomerDashboard.jsx), [WorkerDashboard.jsx](client/src/pages/worker/WorkerDashboard.jsx) and [dashboardController.js](server/src/controllers/dashboardController.js).
@@ -343,6 +345,8 @@ Open [CustomerDashboard.jsx](client/src/pages/customer/CustomerDashboard.jsx), [
 1. **Totals from MongoDB:** `getDashboard` (`GET /api/dashboard`) calls `getBookingSummary` using `Booking.aggregate()` grouped by `status`. It calculates exact counts across **all** matching bookings in MongoDB — not just the rows currently filtered on screen.
 2. **Completed visit fees:** For workers, `completedFeesPKR` sums the immutable `feePKR` snapshot from every booking whose status is `completed`.
 3. **Interactive dashboards:** Both dashboards support status filter tabs (`GET /api/bookings?status=...`) and automatically refresh counts + list after every booking action. Workers also get an inline **Available: ON/OFF** toggle (`PATCH /api/worker/profile`) and approval status badge.
+4. **Customer booking order:** [listBookings](server/src/controllers/bookingController.js) filters to the signed-in customer's own requests, then sorts by `createdAt` newest first before applying the limit. `scheduledAt` still supplies the displayed appointment date. Demo by making a new request for an earlier visit date and checking that it appears first in All and Pending.
+5. **Worker booking order and timeline:** [WorkerDashboard.jsx](client/src/pages/worker/WorkerDashboard.jsx) calls `listBookings` through [bookingApi.js](client/src/api/bookingApi.js). The controller filters by the signed-in worker and selected status, then sorts by `createdAt` newest first before applying the 50-row limit. In [BookingDetails.jsx](client/src/pages/BookingDetails.jsx), the last history entry matching the current status uses `aria-current="step"` and an orange badge. Demo by opening the worker's All and Pending tabs, then checking the highlighted step in a booking's details.
 
 **Demo.** Open `/customer` and `/worker` after completing a visit and verify that the **Completed** count and **Completed visit fees** total match the database records.
 
@@ -368,13 +372,27 @@ Open [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) and [adminC
 
 1. **Totals:** `getDashboard` (`GET /api/dashboard`) counts users by role, worker profiles by approval status, and booking totals / completed visit fees across the whole database.
 2. **User directory & bookings:** `listAdminUsers` (`GET /api/admin/users`) requires an admin and returns account fields such as `name`, `email`, `role` and `createdAt`. `GET /api/bookings` returns all matching bookings for admins and scopes customer and worker results to their own accounts.
+3. **Directory filters:** Open Admin Dashboard → Users. Customers is selected first. Click Workers to replace the list below. `loadSectionData` in [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) calls [getAdminUsers](client/src/api/adminApi.js) with the selected role and the request's abort signal. Each admin-only request returns up to 100 accounts for that role.
 
 - **Are password hashes ever returned in `/api/admin/users`?** No. `.select('name email role createdAt')` explicitly excludes them.
 - **How are admin totals guaranteed accurate?** They use MongoDB `countDocuments` and `aggregate` directly on the stored collections.
 
 ## FF-303 - Ratings and reviews
 
+For the worker view, open [BookingCard.jsx](client/src/components/common/BookingCard.jsx). [listBookings](server/src/controllers/bookingController.js) scopes the list to the signed-in worker and reads numeric ratings for completed visits in one query. Test with a rated visit in the worker's Completed tab. The stars sit beneath the badge, and View Details shows the numeric score and comment through `getBooking`. [ReviewEntry](client/src/components/common/ReviewEntry.jsx) renders the saved review in [BookingDetails](client/src/pages/BookingDetails.jsx) and [WorkerProfile](client/src/pages/WorkerProfile.jsx), using the rating, comment and date from the API.
+
+Open [BookingCard.jsx](client/src/components/common/BookingCard.jsx) first. The Rating & Review shortcut uses `canReview` from [listBookings](server/src/controllers/bookingController.js), which checks completed bookings on the signed-in customer's list against stored `Review` records. Demo by submitting a rating for a completed booking and returning to the dashboard. The shortcut disappears and the saved review is visible in Booking Details. The `createReview` controller still validates ownership, completed status and review input.
+
+For private booking feedback, start in [BookingFeedbackForm.jsx](client/src/components/common/BookingFeedbackForm.jsx). `handleFeedbackSubmit` calls `sendBookingFeedback` in [bookingApi.js](client/src/api/bookingApi.js). [bookingRoutes.js](server/src/routes/bookingRoutes.js) requires a customer session. [createBookingFeedback](server/src/controllers/bookingFeedbackController.js) checks ownership, allows either complaint or suggestion, validates the message, and writes to [BookingFeedback](server/src/models/BookingFeedback.js). Its unique index allows one of each type per booking. [AdminDashboard](client/src/pages/admin/AdminDashboard.jsx) loads recent submissions through the admin-only feedback route.
+
+**Private feedback demo.** Open a customer's booking details and send a complaint or suggestion. `handleFeedbackSubmit` displays “Feedback sent” after the server saves the message. In the admin Feedback tab, open the submission and linked booking.
+
+- **Can the worker read a complaint?** The worker's booking response omits private feedback. Admins receive submissions through the admin-only API.
+- **Does private feedback affect ratings?** Ratings use the public `Review` model. Private feedback is stored separately.
+
 Open [ReviewForm.jsx](client/src/components/common/ReviewForm.jsx) and [reviewController.js](server/src/controllers/reviewController.js).
+
+**Demo.** From a completed booking in the customer dashboard, select **Rating & review**. Choose a star with a click, tap or arrow keys, write a short review, and submit. `handleSubmit` calls `createReview` in [reviewApi.js](client/src/api/reviewApi.js). The booking detail displays the returned stars.
 
 1. **Who can review:** Only the customer who booked a `completed` visit can submit `POST /api/bookings/:id/review`.
 2. **Rules:** `createReview` derives `customerId` and `workerId` directly from the [Booking](server/src/models/Booking.js) record, requires an integer rating `1`–`5`, and enforces one review per booking via both a lookup and the unique `bookingId` index on [Review](server/src/models/Review.js) (mapped to `409 REVIEW_EXISTS`).
@@ -489,7 +507,7 @@ Open [BecomeProfessional.jsx](client/src/components/home/BecomeProfessional.jsx)
 
 ## UI-08 — Footer
 
-The public `Footer()` in [Footer.jsx](client/src/components/common/Footer.jsx) renders the links and photo band in normal page flow. In [index.css](client/src/index.css), `footer-photo-settle` animates the photo zoom and `footer-wordmark-rise` moves the wordmark a short distance as the band enters the viewport. The animations run only when reduced motion is off and the browser supports scroll-driven CSS.
+The public `Footer()` in [Footer.jsx](client/src/components/common/Footer.jsx) renders the links and photo band in normal page flow. In [index.css](client/src/index.css), `footer-cover-lift` reveals the photo and `footer-letter-rise` gives each letter a staggered scroll range. The animations run when the browser supports scroll-driven CSS and the user allows motion. They require no API call.
 
 Open [Footer.jsx](client/src/components/common/Footer.jsx) first. [AppShell.jsx](client/src/components/common/AppShell.jsx) renders it once below the React Router `<Outlet />`, so every shell page shares the same footer.
 

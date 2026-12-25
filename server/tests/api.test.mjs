@@ -12,6 +12,7 @@ import Category from '../src/models/Category.js'
 import WorkerProfile from '../src/models/WorkerProfile.js'
 import Booking from '../src/models/Booking.js'
 import Review from '../src/models/Review.js'
+import BookingFeedback from '../src/models/BookingFeedback.js'
 
 if (process.env.TEST_MONGODB_URI !== undefined) {
   throw new Error('Unset TEST_MONGODB_URI. Tests create their own database on local MongoDB.')
@@ -74,7 +75,7 @@ test.before(async () => {
   assert.equal(mongoose.connection.name, testDatabaseName)
   assert.equal((await mongoose.connection.db.listCollections().toArray()).length, 0)
   ownsTestDatabase = true
-  for (const model of [User, Category, WorkerProfile, Booking, Review]) {
+  for (const model of [User, Category, WorkerProfile, Booking, Review, BookingFeedback]) {
     await model.createCollection()
     await model.createIndexes()
   }
@@ -460,6 +461,31 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   const ratedWorker = await api(`/workers/${workerId}`)
   assert.equal(ratedWorker.json.data.reviewCount, 1)
   assert.equal(ratedWorker.json.data.rating, 5)
+
+  const feedbackPath = `/bookings/${confirmedId}/feedback`
+  const complaint = { kind: 'complaint', message: 'Private test complaint for the admin queue.' }
+  const submitFeedback = (cookie, body = complaint) => api(feedbackPath, { method: 'POST', cookie, body })
+  assert.equal((await submitFeedback()).status, 401)
+  assert.equal((await submitFeedback(w1.cookie)).status, 403)
+  assert.equal((await submitFeedback(winnerCookie)).status, 404)
+  assert.equal((await submitFeedback(loserCookie, { ...complaint, message: 'Short' })).status, 400)
+  const feedbackResults = await Promise.all([submitFeedback(loserCookie), submitFeedback(loserCookie)])
+  assert.deepEqual(feedbackResults.map(result => result.status).sort(), [201, 409])
+  assert.equal((await submitFeedback(loserCookie, {
+    kind: 'suggestion', message: 'Please clarify visit preparation in the booking details.',
+  })).status, 201)
+  assert.equal((await api('/admin/feedback', { cookie: loserCookie })).status, 403)
+  assert.equal((await api('/admin/feedback', { cookie: w1.cookie })).status, 403)
+  const staffFeedback = await api('/admin/feedback', { cookie: adminLogin.cookie })
+  assert.equal(staffFeedback.status, 200)
+  assert.equal(staffFeedback.json.data.length, 2)
+  assert.ok(staffFeedback.json.data.every(item => item.bookingId === confirmedId))
+  assert.ok(staffFeedback.json.data.some(item => item.message === complaint.message))
+  const ownerDetails = await api(`/bookings/${confirmedId}`, { cookie: loserCookie })
+  assert.deepEqual(ownerDetails.json.data.feedbackKindsSubmitted.sort(), ['complaint', 'suggestion'])
+  const workerDetails = await api(`/bookings/${confirmedId}`, { cookie: w1.cookie })
+  assert.equal(workerDetails.json.data.feedbackKindsSubmitted, undefined)
+  assert.ok(!JSON.stringify(workerDetails.json.data).includes(complaint.message))
 
   const logout = await api('/auth/logout', { method: 'POST', cookie: c1.cookie })
   assert.equal(logout.status, 204)
