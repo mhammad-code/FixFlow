@@ -99,6 +99,11 @@ export default function Login() {
           </div>
         </div>
 
+        <div className="flex flex-wrap gap-3">
+          <Link className="theme-link" to="/forgot-password">Forgot password?</Link>
+          <Link className="theme-link" to="/verify-email">Resend verification</Link>
+        </div>
+
         {error && (
           <p className="auth-error" role="alert">
             {error}

@@ -17,6 +17,8 @@ import NotFound from './pages/NotFound.jsx'
 import AdminAccessDenied from './pages/admin/AdminAccessDenied.jsx'
 import Register from './pages/auth/Register.jsx'
 import Login from './pages/auth/Login.jsx'
+import PasswordReset from './pages/auth/PasswordReset.jsx'
+import EmailVerification from './pages/auth/EmailVerification.jsx'
 
 function GuestRoute() {
   const { user } = useAuth()
@@ -77,6 +79,11 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
             </Route>
+          </Route>
+          <Route element={<AuthLayout />}>
+            <Route path="/forgot-password" element={<PasswordReset key="request" />} />
+            <Route path="/reset-password" element={<PasswordReset key="confirm" confirm />} />
+            <Route path="/verify-email" element={<EmailVerification />} />
           </Route>
           <Route element={<AppShell />}>
             <Route index element={<Home />} />

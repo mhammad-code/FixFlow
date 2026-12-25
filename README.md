@@ -40,6 +40,12 @@ For an offline viva with seeded accounts, run `npm.cmd run seed` once during set
 3. Review Atlas network access before testing connectivity. Vercel's default outbound addresses are dynamic. If the Atlas network policy requires fixed addresses, use a host with approved fixed egress. [Vercel outbound IP documentation](https://vercel.com/docs/networking/static-ips)
 4. From a trusted workstation, run the existing deployment bootstrap described below to populate the service categories and create the first admin. Verify `/api/health`, refresh a React route, sign in on the canonical domain, and check worker photo upload and the booking flow. The photo picker accepts up to 4 MiB to stay inside Vercel's 4.5 MB request limit. Vercel rate counters are process-local, so verify relevant edge quotas before a public release.
 
+### Brevo account emails
+
+Verify a sender in Brevo and add `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` to the Vercel Production environment, then redeploy. Keep the API key in server settings. `CLIENT_ORIGIN` supplies the HTTPS base URL in the emails. Without both Brevo settings, the existing signup flow remains available and sends no account email.
+
+Test with a new staging customer. Signup sends a verification link. Open it and enter the signup password, then sign in. Next, use **Forgot password?** to request a reset link. Confirm that a used link fails and that the old password and sessions stop working. Existing accounts retain their current sign-in behavior. Worker verification still requires a separate admin approval before public listing. [Brevo transactional email reference](https://developers.brevo.com/reference/send-transac-email)
+
 ## Hosted deployment on Render with MongoDB Atlas
 
 **Staging candidate:** select `redesign/fixflow-ui` at commit `5153f0d`, which includes the admin booking filters and deployment security fixes. Select `main` for a live release only after the staged changes are present there. [Local release checks](PROGRESS.md#deployment-candidate-5150245)

@@ -669,3 +669,11 @@ Open [Profile.jsx](client/src/pages/Profile.jsx) and [NotFound.jsx](client/src/p
 1. `Profile.jsx` reuses `.services-title`, `<StatusBadge />`, `.auth-error`, `.slot-button`, and `.profile-button-row` so personal details and worker scheduling match the rest of FixFlow in both themes.
 2. `NotFound.jsx` reads `useAuth()` to send `admin` and `worker` accounts back to their own dashboard (`/{role}`) and guests/customers back to `/`.
 3. Every hand-written screen across the entire app now shares the same dual-theme CSS variables, `Archivo Variable` display headings, `DM Sans Variable` body typography, 2px borders, and `prefers-reduced-motion` support.
+## Account emails with Brevo
+
+Start in [authRoutes.js](server/src/routes/authRoutes.js). `register` creates a pending email verification for new customers and workers when Brevo is configured. [sendEmailVerification and verifyEmail](server/src/controllers/emailVerificationController.js) store only a token hash and verify the inbox link plus the signup password before enabling login. [requestPasswordReset and resetPassword](server/src/controllers/passwordResetController.js) send a separate expiring link, consume it atomically, hash the new password and increment `sessionVersion`. [accountEmail](server/src/controllers/accountEmail.js) sends the links through Brevo using the configured site origin.
+
+**Demo.** On staging, register a new customer, verify the address, then use Forgot Password and sign in with the new password.
+
+- **Why keep only the token hash?** A stored hash cannot be submitted as the original email token.
+- **Why does verification ask for the signup password?** Reading the email alone does not activate an account whose signup password was chosen by another person.

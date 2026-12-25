@@ -57,7 +57,7 @@ export default function Register() {
     setError('')
     try {
       const account = await registerAccount(fields)
-      navigate({ pathname: '/login', search: params.toString() }, {
+      navigate({ pathname: account.verificationRequired ? '/verify-email' : '/login', search: params.toString() }, {
         replace: true,
         state: { signupEmail: account.email },
       })
