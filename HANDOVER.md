@@ -1,10 +1,12 @@
 # FixFlow Coding Agent Handover
 
-> Brevo suspended sending. Signup email verification and password reset were removed locally at the owner's request. Existing users, including previously pending signups, can sign in with their account passwords. The removal is pending rollout to Vercel. The previous implementation is in `f0acd26`.
+> Current release: Resend replaces Brevo for verification and password-reset links. The owner approved GitHub push and Vercel rollout. Production build and three isolated email tests passed; actual inbox delivery is still pending. Local changes also include required signup phone numbers and only the other party's contact in Booking Details. Existing accounts without the pending-verification flag can sign in normally; any previously pending verification flag is enforced again. Check the latest Git commit and hosted rollout before claiming deployment complete.
 
 > Public pages now render while the session restores in the background. Account routes use `SessionBoundary` to wait with an accessible spinner before applying guest and role guards. Build and isolated Chrome checks passed. Vercel rollout is pending.
 
 > Booking Details now shares the other party's phone only after confirmation (`accepted`, `in_progress`, or `completed`). Both customer and worker see a labeled `tel:` link; pending, rejected, declined and cancelled bookings keep phone numbers hidden.
+
+> Signup now requires a valid phone number for both customer and worker accounts. The server validates and stores it; existing accounts are unchanged and can add it from Profile.
 
 > Atlas bootstrap verified six active categories and the first admin in `fixflow_staging`. After updating the Vercel database connection, the live homepage and health endpoint returned 200, the category endpoint returned six categories, and the signed-out session endpoint returned 401. The staging admin password was rotated, prior sessions invalidated, and live API login verified with HTTP 200. Worker onboarding and durable Atlas network access remain pending.
 
@@ -257,3 +259,7 @@ npm.cmd run build
 ## After Every Task
 
 Update **HANDOVER.md**, **UI_REDESIGN.md** (for UI phases), **PROGRESS.md**, and **VIVA_GUIDE.md** after every task or meaningful milestone — including partial, interrupted, or blocked work — and stop for explicit owner approval before advancing.
+
+## Current email integration (local, not deployed)
+
+Resend transactional email support is restored locally after the previous Brevo integration was removed. `server/src/controllers/accountEmail.js` sends verification and password-reset links through Resend using `RESEND_API_KEY`, `EMAIL_FROM` and `CLIENT_ORIGIN`; secret values remain in the ignored local `server/.env`. New accounts require verification only when those values are configured, so existing/demo accounts remain usable when mail is unavailable. Tokens are hashed, expire after 20 minutes, routes are rate-limited, and password reset increments `sessionVersion` to revoke old cookies. Client routes are `/verify-email`, `/forgot-password` and `/reset-password`. Build and Node syntax checks passed; Vercel variables and live delivery are still pending. No commit, push or deployment was performed.

@@ -104,30 +104,30 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   // T01: Register duplicate email with different casing -> 409
   const c1 = await loginRegisteredAccount(await api('/auth/register', {
     method: 'POST',
-    body: { name: 'Ali Customer', email: 'ali@test.example', password: 'password123', role: 'customer' },
+    body: { name: 'Ali Customer', email: 'ali@test.example', password: 'password123', phone: '03000000001', role: 'customer' },
   }))
   const c1Dup = await api('/auth/register', {
     method: 'POST',
-    body: { name: 'Ali Dup', email: 'ALI@test.example', password: 'password123', role: 'customer' },
+    body: { name: 'Ali Dup', email: 'ALI@test.example', password: 'password123', phone: '03000000002', role: 'customer' },
   })
   assert.equal(c1Dup.status, 409)
   const malformedSignup = await api('/auth/register', {
     method: 'POST',
-    body: { name: 'Invalid Email', email: 'invalid@gmail.9', password: 'password123', role: 'worker' },
+    body: { name: 'Invalid Email', email: 'invalid@gmail.9', password: 'password123', phone: '03000000003', role: 'worker' },
   })
   assert.equal(malformedSignup.status, 400)
 
   // Public admin signup must fail
   const badAdmin = await api('/auth/register', {
     method: 'POST',
-    body: { name: 'Bad Admin', email: 'badadmin@test.example', password: 'password123', role: 'admin' },
+    body: { name: 'Bad Admin', email: 'badadmin@test.example', password: 'password123', phone: '03000000004', role: 'admin' },
   })
   assert.equal(badAdmin.status, 400)
 
   // Second customer for ownership & concurrency checks
   const c2 = await loginRegisteredAccount(await api('/auth/register', {
     method: 'POST',
-    body: { name: 'Sara Customer', email: 'sara@test.example', password: 'password123', role: 'customer' },
+    body: { name: 'Sara Customer', email: 'sara@test.example', password: 'password123', phone: '03000000005', role: 'customer' },
   }))
 
   // T02: Wrong passwords and unknown accounts return the same failure.
@@ -165,7 +165,7 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   // Register worker (starts pending and unavailable)
   const w1 = await loginRegisteredAccount(await api('/auth/register', {
     method: 'POST',
-    body: { name: 'Bilal Worker', email: 'bilal@test.example', password: 'password123', role: 'worker' },
+    body: { name: 'Bilal Worker', email: 'bilal@test.example', password: 'password123', phone: '03000000006', role: 'worker' },
   }))
   const workerId = w1.json.data.id
 
@@ -215,7 +215,7 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   // Seed admin directly in test DB and log in
   const adminUser = await api('/auth/register', {
     method: 'POST',
-    body: { name: 'Test Admin', email: 'admin@test.example', password: 'password123', role: 'customer' },
+    body: { name: 'Test Admin', email: 'admin@test.example', password: 'password123', phone: '03000000007', role: 'customer' },
   })
   await User.updateOne({ _id: adminUser.json.data.id }, { $set: { role: 'admin' } })
   const adminLogin = await api('/auth/login', {
@@ -225,7 +225,7 @@ test('FF-401 API matrix: auth, roles, approval, booking conflicts and reviews', 
   assert.equal(adminLogin.status, 200)
   const otherWorker = await loginRegisteredAccount(await api('/auth/register', {
     method: 'POST',
-    body: { name: 'Unassigned Worker', email: 'other-worker@test.example', password: 'password123', role: 'worker' },
+    body: { name: 'Unassigned Worker', email: 'other-worker@test.example', password: 'password123', phone: '03000000008', role: 'worker' },
   }))
   const incompleteApproval = await api(`/admin/workers/${otherWorker.json.data.id}/approval`, {
     method: 'PATCH', cookie: adminLogin.cookie, body: { approval: 'approved' },

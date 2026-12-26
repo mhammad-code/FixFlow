@@ -57,7 +57,8 @@ export default function Register() {
     setError('')
     try {
       const account = await registerAccount(fields)
-      navigate({ pathname: '/login', search: params.toString() }, {
+      const destination = account.verificationRequired ? '/verify-email' : '/login'
+      navigate({ pathname: destination, search: params.toString() }, {
         replace: true,
         state: { signupEmail: account.email },
       })
@@ -139,6 +140,20 @@ export default function Register() {
                 required
               />
             </div>
+          </div>
+
+          <div className="auth-field">
+            <label htmlFor="phone">Phone number</label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              inputMode="tel"
+              maxLength={24}
+              placeholder="e.g. +92 300 1234567"
+              required
+            />
           </div>
 
           <div className="auth-field">

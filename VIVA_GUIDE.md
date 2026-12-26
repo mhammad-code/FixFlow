@@ -636,6 +636,8 @@ Open `server/src/controllers/bookingController.js` and trace `getBooking()`. Aft
 **Viva question:** Why are phone numbers not returned for every booking?  
 **Answer:** Contact details are private and should only be shared after both sides have a confirmed visit; the server enforces this even if someone edits the frontend.
 
+**Signup phone requirement:** `Register.jsx` collects a required `tel` field. `validateCredentials` checks it again on the server before `authController.register` stores it. This protects the rule even when a request bypasses the browser form. Existing accounts can add or update their phone from `Profile.jsx`.
+
 Open [Navbar.jsx](client/src/components/common/Navbar.jsx) and [Footer.jsx](client/src/components/common/Footer.jsx).
 
 1. When `user?.role` is `'admin'` or `'worker'` (`isStaff`), the Navbar replaces public marketing links with **Dashboard** (`/{role}`) and **Profile** (`/profile`), points the Logo to `/{role}`, and keeps **ThemeToggle** + **Logout**. The mobile dock matches.
@@ -676,3 +678,7 @@ Open [Profile.jsx](client/src/pages/Profile.jsx) and [NotFound.jsx](client/src/p
 1. `Profile.jsx` reuses `.services-title`, `<StatusBadge />`, `.auth-error`, `.slot-button`, and `.profile-button-row` so personal details and worker scheduling match the rest of FixFlow in both themes.
 2. `NotFound.jsx` reads `useAuth()` to send `admin` and `worker` accounts back to their own dashboard (`/{role}`) and guests/customers back to `/`.
 3. Every hand-written screen across the entire app now shares the same dual-theme CSS variables, `Archivo Variable` display headings, `DM Sans Variable` body typography, 2px borders, and `prefers-reduced-motion` support.
+
+## Email verification and password reset
+
+Open `server/src/routes/authRoutes.js`, then trace `accountEmail.js` to Resend's API. Registration enables verification only when the three mail environment variables are present; `EmailVerification.jsx` consumes the expiring link with the original signup password. `PasswordReset.jsx` requests a generic reset response and sets a new password once, while the server increments `sessionVersion` to invalidate previous sessions. Demo only after setting local mail variables; never display API keys or tokens.

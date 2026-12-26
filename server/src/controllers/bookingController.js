@@ -215,8 +215,9 @@ export async function getBooking(req, res) {
       customerId: booking.customerId?._id,
       workerName: booking.workerId?.name || 'Professional',
       customerName: booking.customerId?.name || 'Customer',
-      customerPhone: canSeePartyPhones ? (booking.customerId?.phone || '') : undefined,
-      workerPhone: canSeePartyPhones ? (booking.workerId?.phone || '') : undefined,
+      // Return only the other party's number to customers/workers; admins may see both.
+      customerPhone: canSeePartyPhones && (isWorker || isAdmin) ? (booking.customerId?.phone || '') : undefined,
+      workerPhone: canSeePartyPhones && (isCustomer || isAdmin) ? (booking.workerId?.phone || '') : undefined,
       address: canSeePrivateContact ? booking.address : undefined,
       category: booking.categoryId?.name || 'Service',
       feePKR: booking.feePKR,

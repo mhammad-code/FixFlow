@@ -3,6 +3,8 @@ import bcrypt from 'bcrypt'
 import User from '../models/User.js'
 import WorkerProfile from '../models/WorkerProfile.js'
 import { setSessionCookie, clearSessionCookie } from '../middleware/authMiddleware.js'
+import { accountEmailReady } from './accountEmail.js'
+import { sendEmailVerification } from './emailVerificationController.js'
 
 const PASSWORD_HASH_COST = 12
 // Public placeholder hash at the same cost as account hashes. It belongs to no account.
@@ -13,9 +15,10 @@ function safeAccount(user) {
 }
 
 export async function register(req, res) {
-  const { name, email, password, role } = req.body
+  const { name, email, password, phone, role } = req.body
   const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_COST)
-  const user = await User.create({ name, email, passwordHash, role })
+  const verificationRequired = accountEmailReady()
+  const user = await User.create({ name, email, passwordHash, phone, role, emailVerificationRequired: verificationRequired })
   if (role === 'worker') {
     try {
       // Model defaults keep the new profile pending and unavailable.
@@ -26,7 +29,8 @@ export async function register(req, res) {
       throw error
     }
   }
-  res.status(201).json({ data: safeAccount(user) })
+  if (verificationRequired) await sendEmailVerification(email)
+  res.status(201).json({ data: { ...safeAccount(user), verificationRequired } })
 }
 
 export async function login(req, res) {
@@ -37,6 +41,9 @@ export async function login(req, res) {
     return res.status(401).json({
       error: { code: 'LOGIN_FAILED', message: 'Incorrect email or password.' },
     })
+  }
+  if (user.emailVerificationRequired && !user.emailVerifiedAt) {
+    return res.status(403).json({ error: { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email before logging in.' } })
   }
   setSessionCookie(res, user)
   res.json({ data: safeAccount(user) })

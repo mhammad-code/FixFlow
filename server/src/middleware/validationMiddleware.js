@@ -11,7 +11,7 @@ export function checkOrigin(req, res, next) {
 
 export function validateCredentials(req, res, next) {
   const registering = req.path === '/register'
-  const allowed = registering ? ['name', 'email', 'password', 'role'] : ['email', 'password']
+  const allowed = registering ? ['name', 'email', 'password', 'phone', 'role'] : ['email', 'password']
   const body = req.body
   function invalid(message) {
     return res.status(400).json({ error: { code: 'INVALID_INPUT', message } })
@@ -25,6 +25,11 @@ export function validateCredentials(req, res, next) {
     if (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 80) {
       return invalid('Enter your name using up to 80 characters.')
     }
+    const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
+    if (phone.length < 7 || phone.length > 24 || !/^[+\d][\d\s().-]+$/.test(phone)) {
+      return invalid('Enter a valid phone number between 7 and 24 characters.')
+    }
+    body.phone = phone
   }
   // Keep the previous login format so existing accounts can still sign in.
   const emailPattern = registering

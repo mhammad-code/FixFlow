@@ -105,11 +105,17 @@ export default function Login() {
           </p>
         )}
 
+        {error.includes('Verify your email') && (
+          <Link className="theme-link text-sm" to="/verify-email" state={{ signupEmail }}>Resend verification email</Link>
+        )}
+
         <button className="auth-action" type="submit" disabled={busy}>
           <span>{busy ? 'Logging in...' : 'Log in'}</span>
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </form>
+
+      <p className="auth-switch"><Link className="theme-link" to="/forgot-password">Forgot password?</Link></p>
 
       <p className="auth-switch">
         New to FixFlow?{' '}
