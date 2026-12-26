@@ -2532,6 +2532,18 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   font-size: 0.98rem;
 }
 
+.booking-contact-line a {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.booking-contact-line a:hover,
+.booking-contact-line a:focus-visible {
+  color: var(--text);
+}
+
 .profile-chips {
   display: flex;
   flex-wrap: wrap;

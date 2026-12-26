@@ -671,6 +671,8 @@ UI-14 and role-aware navigation approved by owner (`yes next]`). Completed the f
 
 ## Booking status refresh and private feedback
 
+- **Booking contact sharing:** `getBooking` now returns both party phone numbers only for admins or the assigned customer/worker after confirmation. `BookingDetails` renders the available other-party number as an accessible, clickable `tel:` link. Pending and declined flows do not expose phone numbers. Server syntax check and client production build passed.
+
 - **FF-204:** [useBookingRefresh](client/src/hooks/useBookingRefresh.js) updates the customer and worker dashboards on focus and every 20 seconds while visible. Worker decisions still follow the server's assigned-worker and scheduled-time checks. Chrome exercised Accept, customer Confirm, dashboard refresh, Start job and Mark completed on a disposable booking.
 - **FF-303 follow-up:** [BookingFeedbackForm](client/src/components/common/BookingFeedbackForm.jsx) sends one private complaint and one suggestion per owned booking. The [admin Feedback tab](client/src/pages/admin/AdminDashboard.jsx) shows the 50 most recent submissions. Completed-visit ratings remain in the separate public review flow.
 - Production build and isolated API checks passed. The suite verified input validation, duplicate submissions, customer ownership and admin access. Chrome verified a customer complaint appeared in the admin tab and stayed out of the worker view.

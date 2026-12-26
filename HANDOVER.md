@@ -4,6 +4,8 @@
 
 > Public pages now render while the session restores in the background. Account routes use `SessionBoundary` to wait with an accessible spinner before applying guest and role guards. Build and isolated Chrome checks passed. Vercel rollout is pending.
 
+> Booking Details now shares the other party's phone only after confirmation (`accepted`, `in_progress`, or `completed`). Both customer and worker see a labeled `tel:` link; pending, rejected, declined and cancelled bookings keep phone numbers hidden.
+
 > Atlas bootstrap verified six active categories and the first admin in `fixflow_staging`. After updating the Vercel database connection, the live homepage and health endpoint returned 200, the category endpoint returned six categories, and the signed-out session endpoint returned 401. The staging admin password was rotated, prior sessions invalidated, and live API login verified with HTTP 200. Worker onboarding and durable Atlas network access remain pending.
 
 **Last updated:** 24 December 2026 (Pakistan time)

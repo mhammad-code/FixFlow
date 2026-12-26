@@ -126,9 +126,18 @@ export default function BookingDetails() {
                 <MapPin size={16} aria-hidden="true" /> Exact address visible after customer confirmation
               </p>
             )}
+            {booking.workerPhone && (
+              <p className="profile-meta booking-contact-line">
+                <Phone size={16} aria-hidden="true" />
+                <span>Professional:</span>
+                <a href={`tel:${booking.workerPhone}`}>{booking.workerPhone}</a>
+              </p>
+            )}
             {booking.customerPhone && (
-              <p className="profile-meta">
-                <Phone size={16} aria-hidden="true" /> {booking.customerPhone}
+              <p className="profile-meta booking-contact-line">
+                <Phone size={16} aria-hidden="true" />
+                <span>Customer:</span>
+                <a href={`tel:${booking.customerPhone}`}>{booking.customerPhone}</a>
               </p>
             )}
           </div>

@@ -180,7 +180,7 @@ export async function getBooking(req, res) {
 
   const booking = await Booking.findById(req.params.id)
     .select('+address')
-    .populate('workerId', 'name')
+    .populate('workerId', 'name +phone')
     .populate('customerId', 'name +phone')
     .populate('categoryId', 'name')
     .populate('history.actorId', 'name role')
@@ -198,8 +198,9 @@ export async function getBooking(req, res) {
     return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Booking not found.' } })
   }
 
-  // Share visit contact details with the worker only once the customer confirms.
+  // Share private visit details only with the booking parties after confirmation.
   const canSeePrivateContact = isCustomer || isAdmin || (isWorker && WORKER_CONTACT_STATUSES.includes(booking.status))
+  const canSeePartyPhones = isAdmin || ((isCustomer || isWorker) && WORKER_CONTACT_STATUSES.includes(booking.status))
   const review = booking.status === 'completed'
     ? await Review.findOne({ bookingId: booking._id }).select('rating comment createdAt').lean()
     : null
@@ -214,7 +215,8 @@ export async function getBooking(req, res) {
       customerId: booking.customerId?._id,
       workerName: booking.workerId?.name || 'Professional',
       customerName: booking.customerId?.name || 'Customer',
-      customerPhone: canSeePrivateContact ? (booking.customerId?.phone || '') : undefined,
+      customerPhone: canSeePartyPhones ? (booking.customerId?.phone || '') : undefined,
+      workerPhone: canSeePartyPhones ? (booking.workerId?.phone || '') : undefined,
       address: canSeePrivateContact ? booking.address : undefined,
       category: booking.categoryId?.name || 'Service',
       feePKR: booking.feePKR,

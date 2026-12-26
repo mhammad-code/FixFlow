@@ -629,6 +629,13 @@ Open [AdminDashboard.jsx](client/src/pages/admin/AdminDashboard.jsx) first.
 
 ## Role-Aware Workspace Navigation
 
+### Booking contact sharing
+
+Open `server/src/controllers/bookingController.js` and trace `getBooking()`. After a customer confirms the worker's acceptance, the `accepted`, `in_progress`, and `completed` statuses allow the assigned customer and worker to receive the other party's stored phone. `BookingDetails.jsx` displays it as a labeled `tel:` link. Pending, rejected, declined, and cancelled bookings do not expose phone numbers. The server still checks booking ownership before returning details.
+
+**Viva question:** Why are phone numbers not returned for every booking?  
+**Answer:** Contact details are private and should only be shared after both sides have a confirmed visit; the server enforces this even if someone edits the frontend.
+
 Open [Navbar.jsx](client/src/components/common/Navbar.jsx) and [Footer.jsx](client/src/components/common/Footer.jsx).
 
 1. When `user?.role` is `'admin'` or `'worker'` (`isStaff`), the Navbar replaces public marketing links with **Dashboard** (`/{role}`) and **Profile** (`/profile`), points the Logo to `/{role}`, and keeps **ThemeToggle** + **Logout**. The mobile dock matches.
