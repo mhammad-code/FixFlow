@@ -1,6 +1,6 @@
 # FixFlow Coding Agent Handover
 
-> Current release: Resend replaces Brevo for verification and password-reset links. The owner approved GitHub push and Vercel rollout. Production build and three isolated email tests passed; actual inbox delivery is still pending. Local changes also include required signup phone numbers and only the other party's contact in Booking Details. Existing accounts without the pending-verification flag can sign in normally; any previously pending verification flag is enforced again. Check the latest Git commit and hosted rollout before claiming deployment complete.
+> Current release: Resend and pending signup/contact changes were pushed as `24b9b90` on `redesign/fixflow-ui`. Vercel Preview deployment `9DBSxefLpJxDRMpd4kNvfXtBCfzy` is Ready. Production still targets `437265f` on `main`; promoting the new release reached Vercel identity verification and requires the owner to complete the email-code step. Promotion must rebuild using Production environment variables (the mail variables are Production-only). Build and three isolated email tests passed; actual inbox delivery is pending. Existing accounts without the pending-verification flag can sign in normally; any previously pending verification flag is enforced again.
 
 > Public pages now render while the session restores in the background. Account routes use `SessionBoundary` to wait with an accessible spinner before applying guest and role guards. Build and isolated Chrome checks passed. Vercel rollout is pending.
 
