@@ -681,4 +681,6 @@ Open [Profile.jsx](client/src/pages/Profile.jsx) and [NotFound.jsx](client/src/p
 
 ## Email verification and password reset
 
+`accountEmail.js` builds both the branded HTML and plain-text versions from the same action link and sends them in one Resend request.
+
 Open `server/src/routes/authRoutes.js`, then trace `accountEmail.js` to Resend's API. Registration enables verification only when the three mail environment variables are present; `EmailVerification.jsx` consumes the expiring link with the original signup password. `PasswordReset.jsx` requests a generic reset response and sets a new password once, while the server increments `sessionVersion` to invalidate previous sessions. Demo only after setting local mail variables; never display API keys or tokens.

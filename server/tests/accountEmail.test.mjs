@@ -23,14 +23,26 @@ test('account email uses Resend and keeps token in the URL fragment', async t =>
   process.env.EMAIL_FROM = 'FixFlow <support@example.test>'
   process.env.CLIENT_ORIGIN = 'https://example.test'
   const token = 'a'.repeat(64)
+  const sent = []
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://api.resend.com/emails')
     const body = JSON.parse(options.body)
     assert.deepEqual(body.to, ['recipient@example.test'])
-    assert.ok(body.text.includes(`https://example.test/verify-email#${token}`))
+    sent.push(body)
     return { ok: true }
   })
-  await sendAccountLink('recipient@example.test', '/verify-email', token, 'Verify email')
+  await sendAccountLink('recipient@example.test', '/verify-email', token)
+  await sendAccountLink('recipient@example.test', '/reset-password', token)
+  for (const [message, path, action] of [
+    [sent[0], '/verify-email', 'Verify email'],
+    [sent[1], '/reset-password', 'Reset password'],
+  ]) {
+    const link = `https://example.test${path}#${token}`
+    assert.ok(message.text.includes(`${action}: ${link}`))
+    assert.ok(message.html.includes(`href="${link}"`))
+    assert.ok(message.html.includes(`>${action}</a>`))
+    assert.ok(message.html.includes('expires in 20 minutes'))
+  }
 })
 
 test('verification consumes a hashed token only after password verification', async t => {

@@ -33,7 +33,7 @@ export async function requestPasswordReset(req, res) {
   }).select('_id')
   if (recipient) {
     try {
-      await sendAccountLink(email, '/reset-password', token, 'Reset your FixFlow password')
+      await sendAccountLink(email, '/reset-password', token)
     } catch {
       console.warn(JSON.stringify({ event: 'password_reset_delivery_failed' }))
       await User.updateOne({ _id: recipient._id, passwordResetHash: tokenHash }, { $unset: { passwordResetHash: 1, passwordResetExpiresAt: 1 } })

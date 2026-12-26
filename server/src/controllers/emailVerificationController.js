@@ -33,7 +33,7 @@ export async function sendEmailVerification(email) {
 
   if (!account) return
   try {
-    await sendAccountLink(email, '/verify-email', token, 'Verify your FixFlow email')
+    await sendAccountLink(email, '/verify-email', token)
   } catch {
     console.warn(JSON.stringify({ event: 'email_verification_delivery_failed' }))
     await User.updateOne({ _id: account._id, emailVerificationHash }, {

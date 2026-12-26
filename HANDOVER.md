@@ -1,5 +1,7 @@
 # FixFlow Coding Agent Handover
 
+> Latest local change: the owner reports that Production auth and email testing is complete. Signup verification and password-reset emails now share a branded HTML template with a plain-text fallback in `server/src/controllers/accountEmail.js`. Focused tests passed (3/3). The template is pending rollout and inbox rendering verification.
+
 > Production release: after owner identity verification, Vercel deployment `ACTumofjk5vmLVjdFS1f6JbaEGKR` built commit `2c85fe3` and is Ready / Production / Current on `https://fixflow-eight-beryl.vercel.app`. Includes Resend and signup/contact changes from `24b9b90`. Live homepage returned 200 and signed-out session returned 401 NO_SESSION. The initial health request returned 503 DATABASE_NOT_READY; a repeat returned 200 database ready and categories returned 200. The transient database failure remains worth monitoring. Build and three isolated email tests passed; actual signup/reset inbox delivery is still pending. Existing accounts without the pending-verification flag can sign in normally; any previously pending verification flag is enforced again. Production's configured Git branch was main; future redesign-branch pushes may create Preview deployments unless separately promoted.
 
 > Public pages now render while the session restores in the background. Account routes use `SessionBoundary` to wait with an accessible spinner before applying guest and role guards. Build and isolated Chrome checks passed. Vercel rollout is pending.
