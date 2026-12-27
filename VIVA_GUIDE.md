@@ -211,13 +211,6 @@ Open [BecomeProfessional.jsx](client/src/components/home/BecomeProfessional.jsx)
 - **Does role=worker grant permissions?** No. It selects a form option. The server validates registration and checks access.
 - **Why use useAuth()?** It shares the restored account with the banner, so the banner can show the correct action without fetching another copy.
 
-### Temporary homepage color comparison
-
-Open [cream-preview.html](client/cream-preview.html) to see the CSS variables and the original logo paths recolored in memory. [Open the demo preview](http://127.0.0.1:5174/cream-preview.html) and compare with the [default homepage](http://127.0.0.1:5174/). Both use [main.jsx](client/src/main.jsx) and [Home()](client/src/pages/Home.jsx). The preview sets the homepage URL before React starts. Reloading returns to the default entry. There are no new API calls, permissions or stored preferences.
-
-- **How is the comparison isolated?** Only the preview entry loads the cream variables and color overrides.
-- **Why use a darker orange for links?** It provides stronger text contrast on cream and white surfaces.
-
 ## Dual Theme (Dark and Warm Cream)
 
 Anyone can switch between Dark and Warm Cream mode from the Navbar (or the Login and Register headers). Open [ThemeContext.jsx](client/src/context/ThemeContext.jsx) first.

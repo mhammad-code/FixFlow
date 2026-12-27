@@ -1,5 +1,10 @@
 # FixFlow progress
 
+## Project cleanup — service directory and previews
+
+- Removed the declined local map preview, its styles, and Leaflet from the manifests. Removed the standalone cream and logo concept HTML previews. The directory list, official theme switch, screenshots and automated regression tests remain available.
+- Client build and all three account-email regression tests passed. A targeted reference search found no remaining links, imports or dependencies for the removed previews.
+
 ## FF-203 follow-up — WhatsApp notifications declined
 
 - Removed the trial notification code, configuration, setup notes and booking-link login changes. Booking creation and dashboard updates use the existing in-app flow.
@@ -113,7 +118,7 @@ The [roadmap](PROJECT_ROADMAP.md) records FF-101 as complete. Database checks re
 
 ### Temporary cream comparison for H1 through H5
 
-- Added a [standalone preview](client/cream-preview.html) for the [local demo](http://127.0.0.1:5174/cream-preview.html). No change to the default theme, React components, photography or backend. H6 and H7 are outside this comparison.
+- A temporary standalone preview was used for the local demo. The approved in-app theme toggle now covers this comparison.
 - Compare [cream desktop](docs/screenshots/preview-cream-1440.png), [tablet](docs/screenshots/preview-cream-768.png) and [mobile](docs/screenshots/preview-cream-390.png) with [dark desktop](docs/screenshots/preview-dark-1440.png), [tablet](docs/screenshots/preview-dark-768.png) and [mobile](docs/screenshots/preview-dark-390.png).
 - Compared navbar, hero, photo frame, service cards, worker cards and timeline bounds at 1440, 768, 390 and 360px. Checked the mobile menu, How It Works and booking link. Permanent adoption awaits owner approval.
 
@@ -715,3 +720,4 @@ A separate FF-302 follow-up adds status filters to [AdminDashboard.jsx](client/s
 - Release `24b9b90` pushed to GitHub; Vercel Preview is Ready (`9DBSxefLpJxDRMpd4kNvfXtBCfzy`). Promote to Production opened Vercel's identity-verification dialog. Owner must complete this step before promotion can continue; Production remains `437265f`. Use a Production rebuild so Production-only variables are included.
 - Production rollout completed after owner verification: deployment `ACTumofjk5vmLVjdFS1f6JbaEGKR`, commit `2c85fe3`, showed Ready / Production / Current with the public Vercel domain assigned. HTTPS homepage 200, guest session 401 NO_SESSION, categories 200. Health initially returned 503, then returned 200 database ready on repeat. Real inbox delivery and the transient database-readiness issue remain pending verification.
 - The owner reported that Production auth and email testing was complete. The local Resend template now provides branded HTML and plain text for both account actions. The focused email suite passed 3/3, including checks for the action links and expiry copy. Production rollout and inbox rendering of the new design are pending.
+- Email template commit `4276d89` was pushed to the redesign branch and `main`. Vercel reported deployment `EHEsdK8hkJPiB28GRybXsyms2sed` complete for that commit. The public homepage and database health returned 200. Inbox rendering remains for the owner's check.
