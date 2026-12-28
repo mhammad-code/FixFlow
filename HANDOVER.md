@@ -1,5 +1,7 @@
 # FixFlow Coding Agent Handover
 
+> Custom domain HTTP and HTTPS variants all reached `https://www.fixflowpk.click/` over valid HTTPS when checked. The owner reported a warning when tapping a Google result. Local changes add canonical links for Home and Services plus `robots.txt` and a sitemap. Production publication and Search Console recrawl are pending. Capture the exact Google result URL if the warning persists.
+
 > The owner declined the local service-area map. `/services` uses the existing worker list and filters. The standalone cream and logo preview pages were removed. The live theme switch and screenshot evidence remain available. The cleanup is tracked on `redesign/fixflow-ui`.
 
 > Latest release: `4276d89` was pushed to both `redesign/fixflow-ui` and Production branch `main`. Vercel reported deployment `EHEsdK8hkJPiB28GRybXsyms2sed` complete. The public homepage and database health returned 200. Signup verification and password-reset emails share a branded HTML template with a plain-text fallback in `server/src/controllers/accountEmail.js`. Focused tests passed (3/3). The owner will check the new design in their inbox.

@@ -1,5 +1,7 @@
 # FixFlow progress
 
+- Custom domain check: all four HTTP/HTTPS and `www`/bare variants reached the secure `www` homepage. The specific Google result that triggered the warning was unavailable for inspection. Home and Services now declare their HTTPS canonical URLs. Robots metadata and the sitemap are ready for deployment and Search Console submission.
+
 ## Project cleanup — service directory and previews
 
 - Removed the declined local map preview, its styles, and Leaflet from the manifests. Removed the standalone cream and logo concept HTML previews. The directory list, official theme switch, screenshots and automated regression tests remain available.

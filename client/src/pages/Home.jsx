@@ -36,6 +36,7 @@ export default function Home() {
 
   return (
     <main>
+      <link rel="canonical" href="https://www.fixflowpk.click/" />
       <Hero />
       <PopularServices />
       <FeaturedProfessionals />

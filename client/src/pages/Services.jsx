@@ -116,6 +116,7 @@ export default function Services() {
 
   return (
     <main className="services-page">
+      <link rel="canonical" href="https://www.fixflowpk.click/services" />
       <header className="services-header">
         <h1 className="services-title" ref={headingRef} tabIndex={-1}>
           Find a <em>Professional.</em>
