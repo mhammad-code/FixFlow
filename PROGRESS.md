@@ -1,6 +1,7 @@
 # FixFlow progress
 
-- Custom domain check: all four HTTP/HTTPS and `www`/bare variants reached the secure `www` homepage. The specific Google result that triggered the warning was unavailable for inspection. Home and Services now declare their HTTPS canonical URLs. Robots metadata and the sitemap are ready for deployment and Search Console submission.
+- Custom domain check: all four URL variants reached the HTTPS `www` homepage. Home and Services canonical links, robots metadata and the sitemap were published in `f87f1d4`. The original mobile search result was unavailable for inspection.
+- UI-08 footer follow-up: updated the support Gmail and fixed route and category links that left the visitor at the bottom of the page. Home keeps anchor scrolling for section links. Client build and targeted handler checks passed.
 
 ## Project cleanup — service directory and previews
 

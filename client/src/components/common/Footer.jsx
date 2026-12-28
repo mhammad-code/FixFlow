@@ -20,6 +20,15 @@ const serviceLinks = [
   ['Cleaning', 'cleaning'],
 ]
 
+function scrollToFooterDestination(event) {
+  const link = event.currentTarget
+  if (link.hash || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+  // Same-page and filter-only links do not trigger AppShell's route scroll reset.
+  link.closest('.app-shell')?.scrollTo({ top: 0, behavior: 'instant' })
+  window.scrollTo({ top: 0, behavior: 'instant' })
+}
+
 export default function Footer() {
   const { user } = useAuth()
   const currentYear = new Date().getFullYear()
@@ -41,8 +50,8 @@ export default function Footer() {
             <p>{isAdmin ? 'Manage worker applications, bookings, and users.' : 'Manage visit requests, availability, and your service profile.'}</p>
           </div>
           <nav aria-label="Workspace footer links">
-            <Link to={`/${user.role}`}>{isAdmin ? 'Admin Dashboard' : 'Worker Dashboard'}</Link>
-            <Link to="/profile">Account Profile</Link>
+            <Link to={`/${user.role}`} onClick={scrollToFooterDestination}>{isAdmin ? 'Admin Dashboard' : 'Worker Dashboard'}</Link>
+            <Link to="/profile" onClick={scrollToFooterDestination}>Account Profile</Link>
           </nav>
           <div className="footer-bottom">
             <p>&copy; {currentYear} FixFlow. All rights reserved.</p>
@@ -57,7 +66,7 @@ export default function Footer() {
       <div className="footer-inner">
         <div className="footer-grid">
           <div className="footer-brand">
-            <Link className="footer-logo-link" to="/" aria-label="FixFlow home">
+            <Link className="footer-logo-link" to="/" aria-label="FixFlow home" onClick={scrollToFooterDestination}>
               <Logo />
             </Link>
             <p className="footer-tagline">Expert help, right at home.</p>
@@ -69,7 +78,7 @@ export default function Footer() {
             <ul>
               {visibleQuickLinks.map(([label, to]) => (
                 <li key={to}>
-                  <Link to={to}>{label}</Link>
+                  <Link to={to} onClick={scrollToFooterDestination}>{label}</Link>
                 </li>
               ))}
             </ul>
@@ -80,7 +89,7 @@ export default function Footer() {
             <ul>
               {serviceLinks.map(([label, slug]) => (
                 <li key={slug}>
-                  <Link to={`/services?category=${encodeURIComponent(slug)}`}>{label}</Link>
+                  <Link to={`/services?category=${encodeURIComponent(slug)}`} onClick={scrollToFooterDestination}>{label}</Link>
                 </li>
               ))}
             </ul>
@@ -94,7 +103,7 @@ export default function Footer() {
                   +92 324 1282469
                 </a>
               </li>
-              <li><a href="mailto:fixflow@gmail.com">fixflow@gmail.com</a></li>
+              <li><a href="mailto:fixflow.support.pk@gmail.com">fixflow.support.pk@gmail.com</a></li>
             </ul>
           </div>
         </div>

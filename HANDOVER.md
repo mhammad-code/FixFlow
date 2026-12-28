@@ -1,6 +1,8 @@
 # FixFlow Coding Agent Handover
 
-> Custom domain HTTP and HTTPS variants all reached `https://www.fixflowpk.click/` over valid HTTPS when checked. The owner reported a warning when tapping a Google result. Local changes add canonical links for Home and Services plus `robots.txt` and a sitemap. Production publication and Search Console recrawl are pending. Capture the exact Google result URL if the warning persists.
+> Custom domain HTTP and HTTPS variants reached `https://www.fixflowpk.click/` over valid HTTPS. Home and Services canonical links, `robots.txt` and the sitemap were published in `f87f1d4`. Search Console recrawl and the original mobile search result remain unverified.
+
+> Footer follow-up: Contact uses `fixflow.support.pk@gmail.com`. Footer route and category links return visitors to the top of the destination, and homepage section links retain anchor scrolling. Client build and targeted handler checks passed. The owner approved publishing this change on the redesign and production branches.
 
 > The owner declined the local service-area map. `/services` uses the existing worker list and filters. The standalone cream and logo preview pages were removed. The live theme switch and screenshot evidence remain available. The cleanup is tracked on `redesign/fixflow-ui`.
 

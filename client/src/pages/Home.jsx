@@ -16,6 +16,7 @@ export default function Home() {
     if (!['#how-it-works', '#become-a-professional'].includes(location.hash)) return
 
     const section = document.getElementById(location.hash.slice(1))
+    if (!section) return
     section.focus({ preventScroll: true })
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const behavior = reducedMotion ? 'instant' : 'smooth'

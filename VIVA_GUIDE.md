@@ -509,13 +509,13 @@ The public `Footer()` in [Footer.jsx](client/src/components/common/Footer.jsx) r
 Open [Footer.jsx](client/src/components/common/Footer.jsx) first. [AppShell.jsx](client/src/components/common/AppShell.jsx) renders it once below the React Router `<Outlet />`, so every shell page shares the same footer.
 
 1. The footer reuses [Logo.jsx](client/src/components/common/Logo.jsx), the shared Dark/Warm Cream CSS variables, the quick links, and the six `/services?category=<slug>` service links.
-2. The public Contact column links to WhatsApp and email in both development and production. There are no social profile links.
+2. The public Contact column links to WhatsApp and `fixflow.support.pk@gmail.com`.
 3. The copyright year is generated with `new Date().getFullYear()`, and responsive styles keep the navigation groups readable at desktop, tablet and mobile widths.
 
 **Demo.** Scroll to the bottom in both themes, activate Quick Links and a service link, and resize to `390 px` and `360 px` to verify that all links remain visible and reachable without horizontal overflow.
 
 - **Why keep Footer in AppShell instead of Home?** It appears consistently on every page that uses the shared application shell.
-- **Why hide contact placeholders in production?** The placeholder text clearly labels unverified information and must not be mistaken for a real FixFlow contact.
+- **Why does `scrollToFooterDestination` reset scroll?** React Router can change the service filter without changing the page path, leaving the visitor at the footer. The handler returns them to the results. Section links still use Home's anchor scroll.
 
 ## UI-09 — Login and Registration Pages
 
