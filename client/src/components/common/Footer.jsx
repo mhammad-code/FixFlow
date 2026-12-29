@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom'
 import Logo from './Logo.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import mediumRepairPhoto from '../../assets/images/home-repair-960.webp'
 import homeRepairPhoto from '../../assets/images/hero-home-repair-15406536.webp'
 
 const quickLinks = [
@@ -110,7 +111,7 @@ export default function Footer() {
       </div>
 
       <div className="footer-photo-band">
-        <img src={homeRepairPhoto} alt="" width="1920" height="1440" loading="lazy" />
+        <img src={homeRepairPhoto} srcSet={`${mediumRepairPhoto} 960w, ${homeRepairPhoto} 1920w`} sizes="100vw" alt="" width="1920" height="1440" loading="lazy" />
         <div className="footer-photo-scrim" aria-hidden="true" />
         <p className="footer-photo-name" aria-hidden="true">
           {[...'FIXFLOW'].map((letter, index) => (

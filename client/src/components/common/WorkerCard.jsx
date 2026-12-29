@@ -15,7 +15,7 @@ export function WorkerAvatar({ name, imageKey, photoUrl }) {
   return (
     <span className="worker-avatar" aria-hidden="true">
       {initials.toUpperCase()}
-      {photo && <img key={photo} src={photo} alt="" onError={event => { event.currentTarget.hidden = true }} />}
+      {photo && <img loading="lazy" decoding="async" key={photo} src={photo} alt="" onError={event => { event.currentTarget.hidden = true }} />}
     </span>
   )
 }

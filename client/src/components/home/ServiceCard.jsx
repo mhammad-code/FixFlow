@@ -10,7 +10,7 @@ export default function ServiceCard({ category, photo, tone, index }) {
     >
       <span className="service-card-frame">
         <span className="service-card-photo">
-          <img src={photo} alt="" data-service={category.slug} />
+          <img loading="lazy" decoding="async" src={photo} alt="" data-service={category.slug} />
         </span>
         <span className="service-card-scrim" aria-hidden="true" />
         <span className="service-card-index" aria-hidden="true">

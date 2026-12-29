@@ -32,8 +32,8 @@ app.use('/api', (_req, res, next) => {
 const limitWorkerPhotos = limitRequests('worker_photo', 8, 15 * 60 * 1000,
   'Too many photo uploads. Please try again in 15 minutes.', true)
 
-function getHealth(req, res) {
-  if (!isDatabaseReady()) {
+async function getHealth(req, res) {
+  if (!(await isDatabaseReady())) {
     return res.status(503).json({
       error: { code: 'DATABASE_NOT_READY', message: 'API running. Database unavailable.' },
     })

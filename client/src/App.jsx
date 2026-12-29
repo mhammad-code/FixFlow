@@ -1,4 +1,5 @@
 // Route guests and signed-in accounts to the correct FixFlow screens.
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom'
 import { LoaderCircle } from 'lucide-react'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
@@ -8,18 +9,19 @@ import PageTransition from './components/common/PageTransition.jsx'
 import Home from './pages/Home.jsx'
 import Services from './pages/Services.jsx'
 import WorkerProfile from './pages/WorkerProfile.jsx'
-import Profile from './pages/Profile.jsx'
-import BookService from './pages/customer/BookService.jsx'
-import CustomerDashboard from './pages/customer/CustomerDashboard.jsx'
-import WorkerDashboard from './pages/worker/WorkerDashboard.jsx'
-import AdminDashboard from './pages/admin/AdminDashboard.jsx'
-import BookingDetails from './pages/BookingDetails.jsx'
 import NotFound from './pages/NotFound.jsx'
 import AdminAccessDenied from './pages/admin/AdminAccessDenied.jsx'
-import Register from './pages/auth/Register.jsx'
-import Login from './pages/auth/Login.jsx'
-import PasswordReset from './pages/auth/PasswordReset.jsx'
-import EmailVerification from './pages/auth/EmailVerification.jsx'
+
+const Profile = lazy(() => import('./pages/Profile.jsx'))
+const BookService = lazy(() => import('./pages/customer/BookService.jsx'))
+const CustomerDashboard = lazy(() => import('./pages/customer/CustomerDashboard.jsx'))
+const WorkerDashboard = lazy(() => import('./pages/worker/WorkerDashboard.jsx'))
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx'))
+const BookingDetails = lazy(() => import('./pages/BookingDetails.jsx'))
+const Register = lazy(() => import('./pages/auth/Register.jsx'))
+const Login = lazy(() => import('./pages/auth/Login.jsx'))
+const PasswordReset = lazy(() => import('./pages/auth/PasswordReset.jsx'))
+const EmailVerification = lazy(() => import('./pages/auth/EmailVerification.jsx'))
 
 function SessionBoundary() {
   const { loading, sessionError, restoreSession } = useAuth()
@@ -91,6 +93,7 @@ export default function App() {
     <BrowserRouter>
       <PageTransition />
       <AuthProvider>
+        <Suspense fallback={<p className="p-8 theme-muted" role="status">Loading page...</p>}>
         <Routes>
           <Route element={<SessionBoundary />}>
             <Route element={<GuestRoute />}>
@@ -120,6 +123,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   )

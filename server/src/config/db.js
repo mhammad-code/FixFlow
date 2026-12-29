@@ -15,6 +15,14 @@ export async function connectDatabase(uri) {
   await Promise.all([User.init(), Category.init(), WorkerProfile.init(), Booking.init(), Review.init(), BookingFeedback.init()])
 }
 
-export function isDatabaseReady() {
-  return mongoose.connection.readyState === 1
+export async function isDatabaseReady() {
+  const db = mongoose.connection.db
+  if (!db) return false
+  try {
+    // A resumed function can have an old heartbeat even when MongoDB can serve requests.
+    await db.command({ ping: 1 }, { timeoutMS: 5000 })
+    return true
+  } catch {
+    return false
+  }
 }

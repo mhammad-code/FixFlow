@@ -1,5 +1,9 @@
 # FixFlow progress
 
+- Database readiness: updated server/src/config/db.js and server/src/app.js to check MongoDB directly. The stale-heartbeat regression check passed and both backend test files passed (4/4). Production rollout pending.
+
+- Local security and performance review: Chrome rendered home at 390/900/1440 px and services/login/register at 390 px with the proposed CSP and fixture API. No horizontal overflow or CSP violations were observed in these checks. The initial JS bundle fell from 183.82 to 171.81 kB gzip. The tablet hero selected a 30.45 kB WebP. Production verification is pending.
+
 - Custom domain check: all four URL variants reached the HTTPS `www` homepage. Home and Services canonical links, robots metadata and the sitemap were published in `f87f1d4`. The original mobile search result was unavailable for inspection.
 - UI-08 footer follow-up: updated the support Gmail and fixed route and category links that left the visitor at the bottom of the page. Home keeps anchor scrolling for section links. Client build and targeted handler checks passed.
 

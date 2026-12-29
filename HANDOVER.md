@@ -1,8 +1,12 @@
 # FixFlow Coding Agent Handover
 
+> Local readiness fix: /api/health now runs a bounded MongoDB ping. A stale heartbeat was reproduced against working local MongoDB and the endpoint returned 200; disconnected checks returned 503. Three live probes returned 200 before this change. Deployment and confirmation of the historical production failure cause remain pending.
+
+> Local security and performance changes await review: Vercel HTML security headers, deferred account and dashboard code, responsive hero/footer imagery and deferred directory thumbnails. The client build and local Chrome render checks passed with the proposed headers. Check the actual headers and timings after deployment. The intermittent production health 503 remains unresolved.
+
 > Custom domain HTTP and HTTPS variants reached `https://www.fixflowpk.click/` over valid HTTPS. Home and Services canonical links, `robots.txt` and the sitemap were published in `f87f1d4`. Search Console recrawl and the original mobile search result remain unverified.
 
-> Footer follow-up: Contact uses `fixflow.support.pk@gmail.com`. Footer route and category links return visitors to the top of the destination, and homepage section links retain anchor scrolling. Client build and targeted handler checks passed. The owner approved publishing this change on the redesign and production branches.
+> Footer release `070a59f` is on both GitHub branches and is Current in Vercel Production (`6eMBkEBHSNQsEtntZCj7MD4tiZk4`). The live footer shows `fixflow.support.pk@gmail.com` with the correct mail link. Browser checks confirmed Home, Services, two category links and both homepage anchors. The professional anchor worked when retried after the previous smooth scroll. The health endpoint returned 503 before returning 200 on a fresh request.
 
 > The owner declined the local service-area map. `/services` uses the existing worker list and filters. The standalone cream and logo preview pages were removed. The live theme switch and screenshot evidence remain available. The cleanup is tracked on `redesign/fixflow-ui`.
 

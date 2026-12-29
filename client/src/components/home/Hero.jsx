@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
+import mediumRepairPhoto from '../../assets/images/home-repair-960.webp'
 import homeRepairPhoto from '../../assets/images/hero-home-repair-15406536.webp'
 import homeRepairPhotoMobile from '../../assets/images/hero-home-repair-15406536-mobile.webp'
 
@@ -49,7 +50,7 @@ export default function Hero() {
           <source media="(max-width: 767px)" srcSet={homeRepairPhotoMobile} width="660" height="1065" />
           <img
             className="hero-photo-img"
-            src={homeRepairPhoto}
+            src={homeRepairPhoto} srcSet={`${mediumRepairPhoto} 960w, ${homeRepairPhoto} 1920w`} sizes="100vw"
             alt="A tradesperson using a drill to repair an interior wall"
             width="1920"
             height="1440"
