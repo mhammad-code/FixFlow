@@ -1,5 +1,7 @@
 # FixFlow Coding Agent Handover
 
+> Production release 1155c45 includes readiness pings and browser security headers. Local follow-up awaiting deployment: configure the API for Mumbai (the region selected during Atlas setup), record connection/index initialization durations, defer Sharp until upload, and load the directory and worker detail screens on demand. Main bundle 498.70 kB; production build and four backend tests passed. Compare fresh production timings after rollout.
+
 > Local readiness fix: /api/health now runs a bounded MongoDB ping. A stale heartbeat was reproduced against working local MongoDB and the endpoint returned 200; disconnected checks returned 503. Three live probes returned 200 before this change. Deployment and confirmation of the historical production failure cause remain pending.
 
 > Local security and performance changes await review: Vercel HTML security headers, deferred account and dashboard code, responsive hero/footer imagery and deferred directory thumbnails. The client build and local Chrome render checks passed with the proposed headers. Check the actual headers and timings after deployment. The intermittent production health 503 remains unresolved.

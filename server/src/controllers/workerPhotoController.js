@@ -1,6 +1,5 @@
 // Store normalized worker portraits and serve them to authorized viewers.
 import mongoose from 'mongoose'
-import sharp from 'sharp'
 import WorkerProfile from '../models/WorkerProfile.js'
 
 const inputTypes = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }
@@ -16,6 +15,7 @@ export async function uploadWorkerPhoto(req, res) {
     return res.status(415).json({ error: { code: 'PHOTO_TYPE', message: 'Choose a JPG, PNG, or WebP photo.' } })
   }
 
+  const { default: sharp } = await import('sharp')
   let photo
   try {
     const image = sharp(req.body, { limitInputPixels: 25_000_000 })

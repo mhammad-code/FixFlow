@@ -7,12 +7,12 @@ import AppShell from './components/common/AppShell.jsx'
 import AuthLayout from './components/common/AuthLayout.jsx'
 import PageTransition from './components/common/PageTransition.jsx'
 import Home from './pages/Home.jsx'
-import Services from './pages/Services.jsx'
-import WorkerProfile from './pages/WorkerProfile.jsx'
 import NotFound from './pages/NotFound.jsx'
 import AdminAccessDenied from './pages/admin/AdminAccessDenied.jsx'
 
 const Profile = lazy(() => import('./pages/Profile.jsx'))
+const Services = lazy(() => import('./pages/Services.jsx'))
+const WorkerProfile = lazy(() => import('./pages/WorkerProfile.jsx'))
 const BookService = lazy(() => import('./pages/customer/BookService.jsx'))
 const CustomerDashboard = lazy(() => import('./pages/customer/CustomerDashboard.jsx'))
 const WorkerDashboard = lazy(() => import('./pages/worker/WorkerDashboard.jsx'))

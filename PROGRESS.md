@@ -1,5 +1,7 @@
 # FixFlow progress
 
+- API startup and bundle follow-up: added init timings in db.js, deferred Sharp in workerPhotoController.js, selected bom1 in vercel.json, and split Services/WorkerProfile routes in App.jsx. Build passed without the size warning (498.70 kB / 168.44 kB gzip); email and disposable API tests passed 4/4, including worker photo upload. Production timing verification is pending.
+
 - Database readiness: updated server/src/config/db.js and server/src/app.js to check MongoDB directly. The stale-heartbeat regression check passed and both backend test files passed (4/4). Production rollout pending.
 
 - Local security and performance review: Chrome rendered home at 390/900/1440 px and services/login/register at 390 px with the proposed CSP and fixture API. No horizontal overflow or CSP violations were observed in these checks. The initial JS bundle fell from 183.82 to 171.81 kB gzip. The tablet hero selected a 30.45 kB WebP. Production verification is pending.

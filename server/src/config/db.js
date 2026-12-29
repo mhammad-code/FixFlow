@@ -9,10 +9,16 @@ import BookingFeedback from '../models/BookingFeedback.js'
 
 export async function connectDatabase(uri) {
   if (!uri) throw new Error('MONGODB_URI is required')
+  const started = performance.now()
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })
+  const connected = performance.now()
 
   // Wait for unique indexes before the API or seed can write data.
   await Promise.all([User.init(), Category.init(), WorkerProfile.init(), Booking.init(), Review.init(), BookingFeedback.init()])
+  if (process.env.VERCEL === '1') {
+    console.info(JSON.stringify({ event: 'database_initialized', region: process.env.VERCEL_REGION,
+      connectMs: Math.round(connected - started), indexWaitMs: Math.round(performance.now() - connected) }))
+  }
 }
 
 export async function isDatabaseReady() {
