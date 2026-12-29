@@ -1,6 +1,6 @@
 # FixFlow Coding Agent Handover
 
-> Public service-directory update (2026-12-29): Four display-only cards for AC Repair, Carpentry, Painting and Cleaning use the first names Noor, Hassan, Sara and Hina, with no "Demo" word in the UI. They have no worker accounts, fee, phone, rating or booking route; the page states that bookings are not yet open. The client build passed. Git push, production deployment and live visual verification are pending.
+> Public service-directory update (2026-12-29): Four display-only cards for AC Repair, Carpentry, Painting and Cleaning use the first names Noor, Hassan, Sara and Hina, with no "Demo" word in the UI. They have no worker accounts, fee, phone, rating or booking route; the page states that bookings are not yet open. Commit `174cfb9` reached both GitHub branches and Vercel Production served its `Services-BjywghPH.js` asset. Client build passed; live `/services`, `/api/categories` and `/api/workers` returned 200. Browser visual inspection was unavailable.
 
 > Production release 1155c45 includes readiness pings and browser security headers. Local follow-up awaiting deployment: configure the API for Mumbai (the region selected during Atlas setup), record connection/index initialization durations, defer Sharp until upload, and load the directory and worker detail screens on demand. Main bundle 498.70 kB; production build and four backend tests passed. Compare fresh production timings after rollout.
 
