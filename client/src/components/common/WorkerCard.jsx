@@ -23,6 +23,18 @@ export function WorkerAvatar({ name, imageKey, photoUrl }) {
 export default function WorkerCard({ worker }) {
   const { name, profession, area, city, experienceYears, visitFeePKR, rating, reviewCount } = worker
 
+  if (worker.upcoming) {
+    return (
+      <article className="worker-card">
+        <div className="worker-summary">
+          <WorkerAvatar name={name} />
+          <div><h3>{name}</h3><p>{profession}</p></div>
+        </div>
+        <div className="worker-footer"><p>Bookings opening soon</p></div>
+      </article>
+    )
+  }
+
   return (
     <article className="worker-card">
       <div className="worker-summary">

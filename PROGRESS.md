@@ -1,5 +1,7 @@
 # FixFlow progress
 
+- Public service-directory display cards (2026-12-29): `Services.jsx`, `WorkerCard.jsx` and `index.css` show Noor, Hassan, Sara and Hina for the four categories without live workers. Cards respond to category/name search, omit unavailable fee/rating/contact information, and do not link to booking. Production client build passed. Push, deployment and live visual verification remain pending.
+
 - API startup and bundle follow-up: added init timings in db.js, deferred Sharp in workerPhotoController.js, selected bom1 in vercel.json, and split Services/WorkerProfile routes in App.jsx. Build passed without the size warning (498.70 kB / 168.44 kB gzip); email and disposable API tests passed 4/4, including worker photo upload. Production timing verification is pending.
 
 - Database readiness: updated server/src/config/db.js and server/src/app.js to check MongoDB directly. The stale-heartbeat regression check passed and both backend test files passed (4/4). Production rollout pending.

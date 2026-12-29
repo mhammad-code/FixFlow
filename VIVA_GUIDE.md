@@ -256,7 +256,7 @@ Open [WorkerProfile.jsx](client/src/pages/WorkerProfile.jsx) or [BookService.jsx
 
 ## FF-201 - Service directory search, filters and sorting
 
-Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/src/components/common/FilterBar.jsx) first. Anyone can search and filter approved workers on `/services`.
+Open [Services.jsx](client/src/pages/Services.jsx) and [FilterBar.jsx](client/src/components/common/FilterBar.jsx) first. Anyone can search and filter approved workers on `/services`. Four additional display-only cards cover categories awaiting active workers; `visibleUpcoming` filters them by service/name, and `WorkerCard` omits booking, contact, fee and rating for those cards. They are not MongoDB worker accounts.
 
 1. **URL state:** `Services()` reads filters and page from `useSearchParams()`. `changePage` preserves the filters in the URL. `handleFilterChange` resets the page when the search changes.
 2. **API call:** `Services()` loads dropdown options from `getCategories()` (`GET /api/categories`) and fetches matching workers and pagination metadata using `getWorkerPage(params, signal)` in [workerApi.js](client/src/api/workerApi.js) (`GET /api/workers`).

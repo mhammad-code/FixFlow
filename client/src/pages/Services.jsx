@@ -16,6 +16,14 @@ const DEFAULT_FILTERS = {
   sort: 'rating',
 }
 
+// These display-only names fill service categories without creating bookable worker accounts.
+const upcomingProfiles = [
+  { id: 'upcoming-ac-repair', name: 'Noor', categorySlug: 'ac-repair' },
+  { id: 'upcoming-carpentry', name: 'Hassan', categorySlug: 'carpentry' },
+  { id: 'upcoming-painting', name: 'Sara', categorySlug: 'painting' },
+  { id: 'upcoming-cleaning', name: 'Hina', categorySlug: 'cleaning' },
+]
+
 export default function Services() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [categories, setCategories] = useState([])
@@ -46,6 +54,17 @@ export default function Services() {
     filters.maxFee ||
     filters.sort !== 'rating'
   )
+
+  const visibleUpcoming = useMemo(() => {
+    if (page !== 1 || filters.city || filters.area || filters.minRating || filters.maxFee) return []
+    const search = filters.q.trim().toLocaleLowerCase()
+    return upcomingProfiles.flatMap(profile => {
+      const category = categories.find(item => item.slug === profile.categorySlug)
+      if (!category || (filters.category && filters.category !== profile.categorySlug)) return []
+      if (search && !`${profile.name} ${category.name}`.toLocaleLowerCase().includes(search)) return []
+      return [{ ...profile, profession: category.name, upcoming: true }]
+    })
+  }, [categories, filters, page])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -149,7 +168,7 @@ export default function Services() {
         </div>
       )}
 
-      {status === 'ready' && workers.length === 0 && (
+      {status === 'ready' && workers.length === 0 && visibleUpcoming.length === 0 && (
         <div className="detail-card services-state" role="status">
           <h2>No matching professionals</h2>
           <p className="theme-muted mt-2">Try widening your city, area, rating or fee filter.</p>
@@ -183,6 +202,18 @@ export default function Services() {
             </nav>
           )}
         </>
+      )}
+
+      {status === 'ready' && visibleUpcoming.length > 0 && (
+        <section className="services-upcoming" aria-labelledby="services-upcoming-title">
+          <h2 id="services-upcoming-title">More service profiles</h2>
+          <p className="theme-muted">These profiles are not accepting bookings yet.</p>
+          <ul className="featured-grid">
+            {visibleUpcoming.map(worker => (
+              <li key={worker.id}><WorkerCard worker={worker} /></li>
+            ))}
+          </ul>
+        </section>
       )}
     </main>
   )
